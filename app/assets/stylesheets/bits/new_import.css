@@ -491,13 +491,12 @@ div.columnMenu .icon {
   flex-direction: column;
   gap: 5px;
   max-height: 250px;
-  overflow: scroll;
+  overflow: auto;
 }
 
 #columnDialog div#parseGroupsTable table th,
 #columnDialog div#parseGroupsTable table td {
   padding: 3px;
-  border-bottom: 1px solid #ccc;
 }
 
 div.popup div#contents {
