@@ -50,7 +50,7 @@ const COLUMN_DEFINITIONS = {
         title: "<%= t('activeldap.attributes.school.displayName') %>",
         transform: entry => {
             return {
-                display: `<a href="${entry.link}">${ST.escapeHTML(entry.name)}</a>`,
+                display: `<a href="${entry.link}">${escapeHTML(entry.name)}</a>`,
                 filter: entry.name,
                 sort: entry.name,
                 export: entry.name
@@ -188,10 +188,10 @@ const COLUMN_DEFINITIONS = {
 
             if (e.desktop_image.release !== null) {
                 // Display the release name nicely
-                display = `${value} <span class="releaseName">(${e.desktop_image.release})</span>`;
+                display = `${escapeHTML(value)} <span class="releaseName">(${e.desktop_image.release})</span>`;
                 filter = `${value} (${e.desktop_image.release})`;
             } else {
-                display = value;
+                display = escapeHTML(value);
                 filter = value;
             }
 

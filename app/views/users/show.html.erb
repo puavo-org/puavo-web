@@ -98,7 +98,7 @@
       <% end %>
       <% else %>
       <% @user_schools.each do |s| %>
-        <li><%= s.displayName %></li>
+        <li><%= h(s.displayName) %></li>
       <% end %>
       <% end %>
     </ul>
@@ -405,9 +405,9 @@ toolbar do |tb|
 
     if @permit_user_deletion && !@user.puavoDoNotDelete && !@own_page
       if @user_is_owner || !@admin_in_schools.empty?
-        confirm_msg = t('destroy_confirm_admin', object_name: @user.displayName)
+        confirm_msg = t('destroy_confirm_admin', object_name: h(@user.displayName))
       else
-        confirm_msg = t('destroy_confirm', object_name: @user.displayName)
+        confirm_msg = t('destroy_confirm', object_name: h(@user.displayName))
       end
 
       if !@synchronised_deletions.empty? && @synchronised_deletions.include?(@user.primary_school.id.to_i)

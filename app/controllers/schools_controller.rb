@@ -73,7 +73,7 @@ class SchoolsController < ApplicationController
           tags: Array(s.puavoTag),
           locale: s.puavoLocale,
           timezone: s.puavoTimezone,
-          conf: s.puavoConf.nil? ? [] : JSON.parse(s.puavoConf).collect { |k, v| "#{k} = #{v}" },
+          conf: s.puavoConf.nil? ? [] : JSON.parse(s.puavoConf).collect { |k, v| "#{ERB::Util.html_escape(k)} = #{ERB::Util.html_escape(v)}" },
           integrations: get_school_integrations_by_type(@organisation_name, s.id),
           desktop_image: Puavo::Helpers::get_release_name(s.puavoDeviceImage, releases),
           image_series: Array(s.puavoImageSeriesSourceURL || []),

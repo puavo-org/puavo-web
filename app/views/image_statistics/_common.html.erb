@@ -129,7 +129,7 @@ function buildTable(images)
             const li = document.createElement("li");
 
             <% if show_school_links %>
-            li.innerHTML = `<a href="${device.link}">${device.name}</a> (<a href="${school.link}">${school.name}</a>)`;
+            li.innerHTML = `<a href="${device.link}">${device.name}</a> (<a href="${school.link}">${escapeHTML(school.name)}</a>)`;
             <% else %>
             li.innerHTML = `<a href="${device.link}">${device.name}</a> (${school.name})`;
             <% end %>

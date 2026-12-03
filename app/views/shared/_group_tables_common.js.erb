@@ -59,7 +59,7 @@ const COLUMN_DEFINITIONS = {
             const name = entry.displayName[0];
 
             return {
-                display: `<a href="/users/${context.schools[entry.puavoSchool[0]].id}/groups/${entry.puavoId[0]}">${name}</a>`,
+                display: `<a href="/users/${context.schools[entry.puavoSchool[0]].id}/groups/${entry.puavoId[0]}">${escapeHTML(name)}</a>`,
                 filter: name,
                 sort: name.toLowerCase(),
                 export: name
@@ -71,7 +71,7 @@ const COLUMN_DEFINITIONS = {
     school: {
         attribute: "puavoSchool",
         title: "<%= t('columns.school') %>",
-        transformer: (context, dn, entry) => { return { value: context.schools[entry.puavoSchool[0]].name } },
+        transformer: (context, dn, entry) => { return { value: escapeHTML(context.schools[entry.puavoSchool[0]].name) } },
     },
 <% end %>
 

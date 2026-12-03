@@ -55,7 +55,7 @@ const COLUMN_DEFINITIONS = {
             for (const d of devices) {
                 const s = context.schools[d.school_dn];
 
-                display.push(`<a href="/devices/${d.school_id}/devices/${d.id}">${d.hostname}</a> (${s?.name ?? "?"})`);
+                display.push(`<a href="/devices/${d.school_id}/devices/${d.id}">${escapeHTML(d.hostname)}</a> (${escapeHTML(s?.name ?? "?")})`);
                 raw.push(d.hostname);
             }
 
@@ -129,7 +129,7 @@ const COLUMN_DEFINITIONS = {
             const justNames = groups.map(g => g.name);
 
             return {
-                display: groups.map(g => (g.link ? `<a href=\"${g.link}\">${g.name}</a>` : g.name) +
+                display: groups.map(g => (g.link ? `<a href=\"${g.link}\">${escapeHTML(g.name)}</a>` : g.name) +
                                           ` (<small>${GROUP_TYPES[g.type] || "?"}</small>)`).join("<br>"),
                 sort: justNames.join(",").toLowerCase(),
                 filter: justNames.map(n => n.toLowerCase()),
@@ -232,7 +232,7 @@ const COLUMN_DEFINITIONS = {
                 extra = " " + extra.join("");
 
             return {
-                display: `<a href="/users/${context.schools[entry.puavoSchool[0]].id}/users/${entry.puavoId[0]}">${name}</a>${extra}`,
+                display: `<a href="/users/${context.schools[entry.puavoSchool[0]].id}/users/${entry.puavoId[0]}">${escapeHTML(name)}</a>${extra}`,
                 filter: name,
                 sort: name.toLowerCase(),
                 export: name

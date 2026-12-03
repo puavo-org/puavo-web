@@ -27,7 +27,7 @@ function formatRelease(context, image)
     if (image === undefined)
         return undefined;
 
-    image = image.replace(".img", "");
+    image = escapeHTML(image.replace(".img", ""));
 
     // Colorize the image name based on the underlying Debian release, even if the image name isn't an official release
     const debian = ["trixie", "bookworm", "bullseye", "buster"].find(r => image.includes(r));
@@ -413,10 +413,10 @@ const COLUMN_DEFINITIONS = {
             let html = "";
 
 <% if @is_servers %>
-            html = `<a href="/devices/servers/${entry.puavoId[0]}">${ST.escapeHTML(hostname)}</a>`
+            html = `<a href="/devices/servers/${entry.puavoId[0]}">${escapeHTML(hostname)}</a>`
 <% else %>
             // Use the injected school ID (_school_id) to format the link
-            html = `<a href="/devices/${entry._school_id}/devices/${entry.puavoId[0]}">${ST.escapeHTML(hostname)}</a>`
+            html = `<a href="/devices/${entry._school_id}/devices/${entry.puavoId[0]}">${escapeHTML(hostname)}</a>`
 
             // Indicate pending resets (not fulfilled resets)
             if (entry.puavoDeviceReset !== undefined &&
@@ -565,7 +565,7 @@ const COLUMN_DEFINITIONS = {
         transformer: (context, dn, entry) => {
             return {
                 // It's actually XML, but HTML escaping can handle it
-                display: "<pre>" + ST.escapeHTML(entry.puavoDeviceMonitorsXML[0]) + "</pre>",
+                display: "<pre>" + escapeHTML(entry.puavoDeviceMonitorsXML[0]) + "</pre>",
                 filter: entry.puavoDeviceMonitorsXML[0],
                 sort: entry.puavoDeviceMonitorsXML[0],
                 export: entry.puavoDeviceMonitorsXML[0],
@@ -605,8 +605,10 @@ const COLUMN_DEFINITIONS = {
 
             if (primary.valid) {
                 // Valid user
+                let display = `<a href="${primary.link}">${escapeHTML(primary.title)}</a>`;
+
                 return {
-                    display: `<a href="${primary.link}">${primary.title}</a>`,
+                    display: display,
                     sort: primary.title.toLowerCase(),
                     filter: primary.title,
                     export: primary.title,
@@ -635,7 +637,7 @@ const COLUMN_DEFINITIONS = {
             const conf = Object.entries(JSON.parse(entry.puavoConf));
 
             return {
-                display: `<ul class="margin-0 padding-left-20px">` + conf.map(e => `<li>${e[0]} = <code>${e[1]}</code></li>`).join("") + `</ul>`,
+                display: `<ul class="margin-0 padding-left-20px">` + conf.map(e => `<li>${e[0]} = <code>${escapeHTML(e[1])}</code></li>`).join("") + `</ul>`,
                 filter: conf.join(" "),
                 sort: conf.join(" "),
                 export: conf,
@@ -795,7 +797,7 @@ const COLUMN_DEFINITIONS = {
 <% unless @is_servers %>
     school: {
         title: "<%= t('columns.school') %>",
-        synthesizer: (context, dn, entry) => { return { value: context.schools[entry.puavoSchool[0]].name } },
+        synthesizer: (context, dn, entry) => { return { value: escapeHTML(context.schools[entry.puavoSchool[0]].name) } },
     },
 <% end %>
 <% end %>
@@ -819,7 +821,7 @@ const COLUMN_DEFINITIONS = {
 
                 const school = context.schools[dn];
 
-                display.push(`<a href="${school.link}">${school.name}</a>`);
+                display.push(`<a href="${school.link}">${escapeHTML(school.name)}</a>`);
                 values.push(school.name);
             }
 
