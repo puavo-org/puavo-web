@@ -1256,31 +1256,32 @@ function onFillColumn(e)
                     let values = state.importData.rows[i].cellValues,
                         unique = true;
 
-                    for (let i = 0; i < tab.rows.length; i++)
-                        if (tab.rows[i].cells[0].innerText == values[rawCol])
+                    for (let j = 0; j < tab.rows.length; j++)
+                        if (tab.rows[j].cells[0].innerText == values[rawCol])
                             unique = false;
 
                     if (unique) {
-                        let tr = document.createElement("tr");
-                        let nametd = document.createElement("td");
+                        const tr = document.createElement("tr"),
+                              nameTD = document.createElement("td");
 
-                        nametd.textContent = values[rawCol];
-                        tr.appendChild(nametd);
+                        nameTD.textContent = values[rawCol];
+                        tr.appendChild(nameTD);
 
-                        let grouptd = document.createElement("td");
-                        let thisselect=selector.cloneNode(true)
-                        grouptd.appendChild(thisselect);
-                        for(let j = 0; j < thisselect.options.length;j++) // try to automatically guess the right one, this often is enough
-                        {
-                            let len=(thisselect.options[j].text.length > nametd.textContent.length ? nametd.textContent.length : thisselect.options[j].text.length)
-                            if(thisselect.options[j].text.substring(0,len).toLowerCase() == nametd.textContent.substring(0,len).toLowerCase())
-                            {
-                                thisselect.options[j].selected = true
-                                continue
+                        const groupTD = document.createElement("td"),
+                              select = selector.cloneNode(true);
+
+                        groupTD.appendChild(select);
+
+                        for (let j = 0; j < select.options.length; j++) {
+                            const len = Math.min(nameTD.textContent.length, select.options[j].text.length);
+
+                            if (select.options[j].text.substring(0, len).toLowerCase() == nameTD.textContent.substring(0, len).toLowerCase()) {
+                                select.options[j].selected = true
+                                break;
                             }
                         }
-                        tr.appendChild(grouptd);
 
+                        tr.appendChild(groupTD);
                         tab.appendChild(tr);
                     }
                 }
