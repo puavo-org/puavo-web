@@ -13,7 +13,7 @@ import * as Pagination from "./pagination.js";
 import * as Mass from "./mass_operations.js";
 
 // These formatters are exported into the public namespace
-export const ST_DATE_FORMATTER = Intl.DateTimeFormat(document.documentElement.dataset.intlLocale, {
+export const ST_DATE_FORMATTER = Intl.DateTimeFormat(getTimeFormatterLocale(), {
     weekday: "short",
     year: "numeric",
     month: "numeric",
@@ -21,7 +21,7 @@ export const ST_DATE_FORMATTER = Intl.DateTimeFormat(document.documentElement.da
     timeZone: document.documentElement.dataset.intlTimezone
 });
 
-export const ST_TIMESTAMP_FORMATTER = Intl.DateTimeFormat(document.documentElement.dataset.intlLocale, {
+export const ST_TIMESTAMP_FORMATTER = Intl.DateTimeFormat(getTimeFormatterLocale(), {
     weekday: "short",
     year: "numeric",
     month: "numeric",

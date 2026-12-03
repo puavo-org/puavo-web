@@ -16,19 +16,21 @@
 //= require jquery.liveSearch
 //= require i18n
 
+function getTimeFormatterLocale()
+{
+    const locale = document.documentElement.dataset.intlLocale;
+
+    // Override the timestamp locale, because no one wants to decipher weird mixed-endian dates
+    // and 12-hour clocks. A bit risky hack, but I've actually been asked about this.
+    return (locale == "en-US") ? "en-GB" : locale;
+}
+
 // Finds all abbr elements with "timestamp" class, and converts them to localized localtime strings
 function localizeTimestamps()
 {
     const intlDataset = document.documentElement.dataset;
-    let locale = intlDataset.intlLocale;
 
-    if (locale == "en-US") {
-        // Override the timestamp locale, because no one wants to decipher weird mixed-endian dates
-        // and 12-hour clocks. A bit risky hack, but I've actually been asked about this.
-        locale = "en-GB";
-    }
-
-    const dateFormatter = Intl.DateTimeFormat(locale, {
+    const dateFormatter = Intl.DateTimeFormat(getTimeFormatterLocale(), {
         weekday: "short",
         year: "numeric",
         month: "numeric",
@@ -36,7 +38,7 @@ function localizeTimestamps()
         timeZone: intlDataset.intlTimezone
     });
 
-    const fullFormatter = Intl.DateTimeFormat(locale, {
+    const fullFormatter = Intl.DateTimeFormat(getTimeFormatterLocale(), {
         weekday: "short",
         year: "numeric",
         month: "numeric",

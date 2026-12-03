@@ -539,9 +539,7 @@ const CSV_PARSER_PATH = "<%= javascript_path 'csv_parser' %>",
 // does not work with the select, because the options are not "abbr" elements.
 function fixUNLTimestamps()
 {
-    const intlDataset = document.documentElement.dataset;
-
-    const timeFormatter = Intl.DateTimeFormat(intlDataset.intlLocale, {
+    const timeFormatter = Intl.DateTimeFormat(getTimeFormatterLocale(), {
         weekday: "short",
         year: "numeric",
         month: "numeric",
@@ -550,7 +548,7 @@ function fixUNLTimestamps()
         minute: "numeric",
         second: "numeric",
         hour12: false,
-        timeZone: intlDataset.intlTimezone
+        timeZone: document.documentElement.dataset.intlTimezone
     });
 
     for (const o of document.querySelectorAll("section#page1 div#unl select option"))
