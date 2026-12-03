@@ -486,10 +486,15 @@ const COLUMN_DEFINITIONS = {
 
             // Due to a weird feature/bug in puavo-sysinfo-collector, the last login timestamp can be just "-"
             // instead of null, or completely omitted.
-            if (time === undefined || time === null || time === "-")
+            if (time === undefined || time === null)
                 return undefined;
 
-            return ST.outputISO8601Timestamp(time, 0);
+            try {
+                return ST.outputISO8601Timestamp(time, 0);
+            } catch (e) {
+                console.error(`Unable to format "${time}" as a last login time: ${e}`);
+                return undefined;
+            }
         }
     },
 

@@ -423,7 +423,11 @@ module ApplicationHelper
   # Outputs the timestamp in a format the JavaScript internationalization code can find and convert
   def utc_timestamp_for_localization(t)
     return nil if t.nil?
+
+    t = Time.parse(t) if t.is_a?(String)
     "<abbr class=\"timestamp\" title=\"#{t.utc.iso8601}\">#{t.utc.iso8601}</abbr>".html_safe
+  rescue StandardError
+    "? (#{t.inspect})"
   end
 
   # Like above, but only outputs the date, omitting time completely
