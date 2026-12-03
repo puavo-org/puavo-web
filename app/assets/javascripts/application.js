@@ -55,6 +55,18 @@ function localizeTimestamps()
     }
 }
 
+function escapeHTML(s)
+{
+    if (typeof(s) != "string")
+        return s;
+
+    return s.replaceAll(/&/g, "&amp;")
+            .replaceAll(/</g, "&lt;")
+            .replaceAll(/>/g, "&gt;")
+            .replaceAll(/"/g, "&quot;")
+            .replaceAll(/'/g, "&#039;");
+}
+
 window.jQuery(document).ready(function($) {
   "use strict";
 
