@@ -25,7 +25,7 @@ class QuickSearchController < ApplicationController
       User.search_as_utf8(
         scope: :one,
         filter: "(&#{filter_parts.join})",
-        attributes: ['puavoId', 'givenName', 'sn', 'uid', 'puavoEduPersonPrimarySchool']
+        attributes: ['puavoId', 'givenName', 'sn', 'uid', 'puavoEduPersonPrimarySchool', 'puavoLocked']
       ).collect do |u|
         u = u[1]
 
@@ -41,6 +41,7 @@ class QuickSearchController < ApplicationController
           sortable_name: name.downcase,
           school_id: school_id,
           link: "/users/#{school_id}/users/#{id}",
+          locked: u['puavoLocked'] == ['TRUE']
         }
       end
 

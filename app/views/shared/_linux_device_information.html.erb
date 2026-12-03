@@ -49,7 +49,14 @@
     <% unless device.classes.include?('puavoPrinter') || device.classes.include?('puavoOtherDevice') || device.classes.include?('puavoServer') %>
     <tr>
       <th><%= t("activeldap.attributes.#{device_class}.puavoDevicePrimaryUser") %></th>
-      <td><%= h link_to_user_by_dn(device.puavoDevicePrimaryUser) %></td>
+      <td>
+        <% user = find_user_by_dn(device.puavoDevicePrimaryUser) %>
+        <% if user %>
+          <%= link_to(user.displayName, user_path(school_id: user.primary_school.puavoId, id: user.puavoId)) %> <% if user.puavoLocked %><i class="icon-lock"></i><% end %>
+        <% else %>
+          <span class="missingData"><%= device.puavoDevicePrimaryUser.to_s %></span>
+        <% end %>
+      </td>
     </tr>
     <% end %>
 

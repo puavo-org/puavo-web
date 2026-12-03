@@ -612,6 +612,9 @@ const COLUMN_DEFINITIONS = {
                 // Valid user
                 let display = `<a href="${primary.link}">${escapeHTML(primary.title)}</a>`;
 
+                if (primary.locked)
+                    display += `<i class="icon-lock"></i>`;
+
                 return {
                     display: display,
                     sort: primary.title.toLowerCase(),

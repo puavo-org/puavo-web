@@ -14,7 +14,7 @@
       <tbody>
         <% @users.each do |u| %>
         <tr>
-          <td><a href="<%= u[:link] %>"><%= h u[:name] %></a></td>
+          <td><a href="<%= u[:link] %>"><%= h u[:name] %></a><% if u[:locked] %> <i class="icon-lock"></i><% end %></td>
           <td><%= h u[:uid] %></td>
           <td><%= h @schools_cache[u[:school_id]][:name] %></td>
         </tr>

@@ -129,7 +129,8 @@ module DevicesHelper
           {
             valid: true,
             link: "/users/#{user.primary_school.id}/users/#{user.id}",
-            title: "#{user.uid} (#{user.givenName} #{user.sn})"
+            title: "#{user.uid} (#{user.givenName} #{user.sn})",
+            locked: user.puavoLocked
           }
         else
           {
