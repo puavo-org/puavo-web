@@ -24,6 +24,7 @@ class SchoolsController < ApplicationController
       # Count groups and devices by school
       @group_counts = {}
       @device_counts = {}
+      ers = {}
 
       @schools.collect(&:dn).map.each do |dn|
         @group_counts[dn.to_s] = 0
@@ -35,10 +36,33 @@ class SchoolsController < ApplicationController
         @group_counts[dn] += 1 if @group_counts.include?(dn)
       end
 
-      Device.search(filter: '(objectClass=device)', attributes: ['puavoSchool']).each do |d|
+      Device.search(filter: '(objectClass=device)', attributes: ['puavoSchool', 'puavoId', 'puavoHostname', 'puavoDisplayName', 'puavoConf']).each do |d|
         next unless d[1].include?('puavoSchool')
         dn = d[1]['puavoSchool'][0]
         @device_counts[dn] += 1 if @device_counts.include?(dn)
+
+        if d[1].include?('puavoConf')
+          begin
+            conf = JSON.parse(d[1]['puavoConf'][0])
+
+            if conf.fetch('puavo.profile.ers', nil) == 'true'
+              school_id = dn.match(/^puavoId=([^,]+)/).to_a[1]
+              ers[dn] ||= []
+
+              if d[1].include?('puavoDisplayName')
+                name = d[1]['puavoDisplayName'][0]
+              else
+                name = d[1]['puavoHostname'][0]
+              end
+
+              ers[dn] << {
+                hostname: name,
+                link: "/devices/#{school_id}/devices/#{d[1]['puavoId'][0]}"
+              }
+            end
+          rescue StandardError
+          end
+        end
       end
 
       @have_external_ids = @schools.any? { |s| s.puavoExternalId }
@@ -70,6 +94,7 @@ class SchoolsController < ApplicationController
           num_groups: @group_counts[s.dn.to_s],
           num_devices: @device_counts[s.dn.to_s],
           boot_servers: bs_names,
+          ers: ers.fetch(s.dn.to_s, []),
           tags: Array(s.puavoTag),
           locale: s.puavoLocale,
           timezone: s.puavoTimezone,

@@ -273,6 +273,7 @@ fi:
       integrations: "Integraatiot"
       oid: "OID-koodi"
       timezone: "Aikavyöhyke"
+      ers: "Koetilapalvelimet"
 
     users:
       first_names: "Etunimet"

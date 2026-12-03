@@ -273,6 +273,7 @@ en:
       integrations: "Integrations"
       oid: "OID code"
       timezone: "Time zone"
+      ers: "Exam room servers"
 
     users:
       first_names: "First names"

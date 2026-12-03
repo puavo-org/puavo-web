@@ -154,6 +154,30 @@ const COLUMN_DEFINITIONS = {
         alias: ["external_id"]
     },
 
+    ers: {
+        title: "<%= t('columns.schools.ers') %>",
+        flags: ST.ColumnFlag.ARRAY,
+        transform: entry => {
+            if (entry.ers === undefined || entry.ers === null || entry.ers.length == 0)
+                return undefined;
+
+            let display = [],
+                filter = [];
+
+            for (const e of entry.ers) {
+                display.push(`<a href="${e.link}">${escapeHTML(e.hostname)}</a>`);
+                filter.push(e.hostname);
+            }
+
+            return {
+                display: display.join("<br>"),
+                filter: filter,
+                sort: filter,
+                export: filter
+            };
+        }
+    },
+
     num_members: {
         title: "<%= t('schools.index.members') %>",
         type: ST.ColumnType.NUMERIC,
@@ -272,6 +296,7 @@ const COLUMN_ORDER = [
     "num_groups",
     "num_devices",
     "boot_servers",
+    "ers",
     "conf",
     "locale",
     "timezone",

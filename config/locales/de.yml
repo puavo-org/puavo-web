@@ -273,6 +273,7 @@ de:
       integrations: "Integrationen"
       oid: "OID-Code"
       timezone: "Zeitzone"
+      ers: "Prüfungsserver"
 
     users:
       first_names: "Vornamen"
