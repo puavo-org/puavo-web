@@ -187,10 +187,21 @@ const COLUMN_DEFINITIONS = {
         title: "<%= t('columns.users.licenses') %>",
         flags: ST.ColumnFlag.ARRAY,
         transformer: (context, dn, entry) => {
-            const parsed = JSON.parse(entry.puavoLicenses[0]);
-            const keys = Object.keys(parsed).sort();
+            try {
+                const parsed = JSON.parse(entry.puavoLicenses[0]);
+                const keys = Object.keys(parsed).sort();
 
-            return ST.outputAsStandardArray(keys, false);
+                return ST.outputAsStandardArray(keys, false);
+            } catch (e) {
+                console.error(`Cannot parse license data: ${e}`);
+
+                return {
+                    display: `<span class="invalidData">${ST.escapeHTML(entry.puavoLicenses)}</span>`,
+                    sort: undefined,
+                    filter: undefined,
+                    export: entry.puavoLicenses,
+                };
+            }
         }
     },
 
