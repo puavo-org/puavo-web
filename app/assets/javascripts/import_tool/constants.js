@@ -59,6 +59,11 @@ export const INFERRED_NAMES = {
     "raw_group": "rawgroup",
     "raw group": "rawgroup",
     "raakaryhmä": "rawgroup",
+
+    "birth": "dob",
+    "birthday": "dob",
+    "date_of_birth": "dob",
+    "geburtsdatum": "dob",
 };
 
 // How many header columns each row has on the left edge. The status column is part of these.

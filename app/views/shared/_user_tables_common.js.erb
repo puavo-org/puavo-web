@@ -33,6 +33,15 @@ const GROUP_TYPES = {
 };
 
 const COLUMN_DEFINITIONS = {
+<% if @can_see_dob %>
+    dob: {
+        attribute: "puavoDateOfBirth",
+        title: "<%= t('activeldap.attributes.user.puavoDateOfBirth') %>",
+        type: ST.ColumnType.UNIXTIME,
+        flags: ST.ColumnFlag.DESCENDING_DEFAULT | ST.ColumnFlag.F_DATEONLY,
+    },
+<% end %>
+
     created: {
         attribute: "createTimestamp",
         title: "<%= t('columns.created') %>",
@@ -105,7 +114,6 @@ const COLUMN_DEFINITIONS = {
 
             return out;
         },
-
     },
 
     first: {
@@ -380,6 +388,9 @@ const COLUMN_ORDER = [
     "v_email",
     "p_email",
     "pnumber",
+<% if @can_see_dob %>
+    "dob",
+<% end %>
     "expiration",
     "rrt",
     "dnd",
@@ -645,6 +656,9 @@ class MassUserClearColumn extends ST.MassOperation {
             <label><input type="radio" name="clear_column" value="eid"><%= t('columns.users.eid') %></label>
             <label><input type="radio" name="clear_column" value="pnumber"><%= t('columns.users.pnumber') %></label>
             <label><input type="radio" name="clear_column" value="notes"><%= t('columns.notes') %></label>
+<% if @can_see_dob && @can_edit_dob %>
+            <label><input type="radio" name="clear_column" value="dob"><%= t('activeldap.attributes.user.puavoDateOfBirth') %></label>
+<% end %>
         </div>
     </td>
 </tr>

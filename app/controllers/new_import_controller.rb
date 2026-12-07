@@ -26,6 +26,9 @@ class NewImportController < ApplicationController
 
     @can_create_users = is_owner? || current_user.has_admin_permission?(:create_users)
 
+    # Birth dates enabled?
+    @enable_dob = Puavo::Helpers.dob? && (is_owner? || (current_user.has_admin_permission?(:user_see_dob) && current_user.has_admin_permission?(:user_edit_dob)))
+
     respond_to do |format|
       format.html
     end
@@ -301,6 +304,9 @@ class NewImportController < ApplicationController
     # Can the current user even do this?
     can_create_users = is_owner? || current_user.has_admin_permission?(:create_users)
 
+    # Birth dates enabled?
+    enable_dob = Puavo::Helpers.dob? && (is_owner? || (current_user.has_admin_permission?(:user_see_dob) && current_user.has_admin_permission?(:user_edit_dob)))
+
     data['rows'].each do |row|
       row_num = row[0]    # the original table row number
       puavo_id = row[1]
@@ -333,7 +339,7 @@ class NewImportController < ApplicationController
           next
         end
 
-        state, error, failed = create_new_user(attributes, response, column_to_index)
+        state, error, failed = create_new_user(attributes, response, column_to_index, enable_dob)
 
         response[:rows] << {
           row: row_num,
@@ -343,7 +349,7 @@ class NewImportController < ApplicationController
         }
       else
         # Update an existing user
-        state, error, failed = update_existing_user(puavo_id, attributes, response, column_to_index)
+        state, error, failed = update_existing_user(puavo_id, attributes, response, column_to_index, enable_dob)
 
         response[:rows] << {
           row: row_num,
@@ -475,7 +481,7 @@ class NewImportController < ApplicationController
     end
   end
 
-  def create_new_user(attributes, response, column_to_index)
+  def create_new_user(attributes, response, column_to_index, enable_dob)
     begin
       user = User.new
 
@@ -509,6 +515,10 @@ class NewImportController < ApplicationController
       if automatic_email_addresses
         # WHY?
         user.mail = "#{attributes['uid']}@#{domain}"
+      end
+
+      if attributes.include?('dob') && enable_dob
+        user.puavoDateOfBirth = Time.parse("#{attributes['dob']}T12:00:00+00:00")
       end
 
       user.save!
@@ -583,7 +593,7 @@ class NewImportController < ApplicationController
     end
   end
 
-  def update_existing_user(puavo_id, attributes, response, column_to_index)
+  def update_existing_user(puavo_id, attributes, response, column_to_index, enable_dob)
     # Fetch the user. If it fails, mark the entire user as "failed".
     begin
       user = User.find(puavo_id)
@@ -616,6 +626,8 @@ class NewImportController < ApplicationController
           next
         end
 
+        next if key == 'dob' && !enable_dob
+
         case key
           when 'first'
             if !value.nil? && user.givenName != value
@@ -645,6 +657,16 @@ class NewImportController < ApplicationController
             if !value.nil? && user.puavoLicenses != value
               user.puavoLicenses = value
               something_changed = true
+            end
+
+          when 'dob'
+            unless value.nil?
+              new_dob = Time.parse("#{attributes['dob']}T12:00:00+00:00")
+
+              if user.puavoDateOfBirth != new_dob
+                user.puavoDateOfBirth = new_dob
+                something_changed = true
+              end
             end
         end
       end

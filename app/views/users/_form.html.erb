@@ -135,6 +135,20 @@
       <td><%= f.text_field :puavoEduPersonPersonnelNumber %></td>
     </tr>
 
+    <% if @can_see_dob && @can_edit_dob %>
+    <tr>
+      <th><%= f.label :puavoDateOfBirth %></th>
+      <td>
+        <div class="flex-cols gap-5px">
+          <input type="date" id="puavoDateOfBirth" name="user[puavoDateOfBirth]" value="<%= @user.puavoDateOfBirth ? @user.puavoDateOfBirth.strftime('%Y-%m-%d') : nil %>">
+          <button type="button" id="clearDOB"><%= t('expiration_times.clear') %></button>
+        </div>
+
+        <p class="genericNotice"><%= t('.dob_notice') %></p>
+    </td>
+    </tr>
+    <% end %>
+
     <tr>
       <th><%= f.label :image %></th>
       <td><%= f.file_field(:image, accept: 'image/*') %></td>
@@ -326,6 +340,10 @@ filterGroups();
         expirationValue: "input#expirationValue",
         initialExpirationTime: @user.puavoEduPersonAccountExpirationTime.nil? ? nil : @user.puavoEduPersonAccountExpirationTime
     } %>
+<% end %>
+
+<% if @enable_dob %>
+document.querySelector("button#clearDOB")?.addEventListener("click", () => document.querySelector("input#puavoDateOfBirth").value = null);
 <% end %>
 
 </script>

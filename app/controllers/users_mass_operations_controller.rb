@@ -212,6 +212,11 @@ class UsersMassOperationsController < MassOperationsController
     user = User.find(user_id)
     changed = false
 
+    enable_dob = Puavo::Helpers.dob?
+    is_owner = is_owner?
+    can_see_dob = enable_dob && (is_owner || current_user.has_admin_permission?(:user_see_dob))
+    can_edit_dob = enable_dob && (is_owner || current_user.has_admin_permission?(:user_edit_dob))
+
     case @parameters
       when 'eid'
         if user.puavoExternalID
@@ -240,6 +245,12 @@ class UsersMassOperationsController < MassOperationsController
       when 'notes'
         if user.puavoNotes
           user.puavoNotes = nil
+          changed = true
+        end
+
+      when 'dob'
+        if user.puavoDateOfBirth && can_see_dob && can_edit_dob
+          user.puavoDateOfBirth = nil
           changed = true
         end
 

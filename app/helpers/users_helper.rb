@@ -20,6 +20,7 @@ module UsersHelper
       givenName
       mail
       modifyTimestamp
+      puavoDateOfBirth
       puavoDoNotDelete
       puavoEduPersonAccountExpirationTime
       puavoEduPersonAffiliation

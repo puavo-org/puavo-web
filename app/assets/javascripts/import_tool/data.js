@@ -34,6 +34,9 @@ export class ImportData {
         // True if the current user can create new users
         this.permitUserCreation = false;
 
+        // Enable birth dates?
+        this.enableDOB = false;
+
         // Current groups in the target school. Can be specified in the importer initializer, and
         // optionally updated dynamically without reloading the page.
         this.currentGroups = [];

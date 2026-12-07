@@ -110,5 +110,10 @@ module Puavo
       }
     end
 
+    # Returns true if dates of birth have been enabled in organisations.yml.
+    # The default setting is false.
+    def self.dob?
+      Puavo::Organisation.find(LdapOrganisation.current.cn).value_by_key('enable_date_of_birth') || false
+    end
   end
 end

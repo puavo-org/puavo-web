@@ -356,6 +356,10 @@ const CSV_PARSER_PATH = "<%= javascript_path 'csv_parser' %>",
                 <option value="phone"><%= t('new_import.columns.phone') %></option>
                 <option value="email"><%= t('new_import.columns.email') %></option>
                 <option value="pnumber"><%= t('new_import.columns.pnumber') %></option>
+<% if @enable_dob %>
+                <option value="dob"><%= t('activeldap.attributes.user.puavoDateOfBirth') %></option>
+                <option value="raw_dob"><%= t('new_import.columns.raw_dob') %></option>
+<% end %>
             </select>
 
             <button id="controls" class="controls" title="<%= t('new_import.column_tools') %>">&#xe822;</button>
@@ -382,6 +386,9 @@ const CSV_PARSER_PATH = "<%= javascript_path 'csv_parser' %>",
             <li><a id="parse_groups"><i class="icon icon-pencil margin-right-5px"></i><%= t('new_import.menu.parse_groups') %></a></li>
             <li><a id="generate_passwords"><i class="icon icon-pencil margin-right-5px"></i><%= t('new_import.menu.generate_passwords') %></a></li>
             <li><a id="add_to_group"><i class="icon icon-pencil margin-right-5px"></i><%= t('new_import.menu.add_to_group') %></a></li>
+<% if @enable_dob %>
+            <li><a id="parse_dob"><i class="icon icon-pencil margin-right-5px"></i><%= t('new_import.menu.parse_dob') %></a></li>
+<% end %>
             <li><a id="clear_column"><i class="icon icon-cancel margin-right-5px"></i><%= t('new_import.menu.clear_column') %></a></li>
             <li><a id="clear_selection"><i class="icon icon-cancel margin-right-5px"></i><%= t('new_import.menu.clear_selection') %></a></li>
             <li class="separator"></li>
@@ -435,6 +442,7 @@ const CSV_PARSER_PATH = "<%= javascript_path 'csv_parser' %>",
     <header data-for="fix_usernames"><%= t('new_import.tools.fix_usernames.title') %></header>
     <header data-for="parse_groups"><%= t('new_import.tools.parse_groups.title') %></header>
     <header data-for="generate_passwords"><%= t('new_import.tools.generate_passwords.title') %></header>
+    <header data-for="parse_dob"><%= t('new_import.tools.parse_dob.title') %></header>
     <header data-for="fill_column"><%= t('new_import.tools.fill.title_column') %></header>
     <header data-for="fill_selection"><%= t('new_import.tools.fill.title_selection') %></header>
     <div id="columnDialog">
@@ -445,6 +453,7 @@ const CSV_PARSER_PATH = "<%= javascript_path 'csv_parser' %>",
             <button id="fill" data-for="add"><%= t('new_import.buttons.add') %></button>
             <button id="fill" data-for="generate"><%= t('new_import.buttons.generate') %></button>
             <button id="fill" data-for="fill"><%= t('new_import.buttons.fill') %></button>
+            <button id="fill" data-for="parse"><%= t('new_import.buttons.parse') %></button>
             <button id="close"><%= t('new_import.buttons.close') %></button>
         </div>
     </div>
@@ -493,6 +502,25 @@ const CSV_PARSER_PATH = "<%= javascript_path 'csv_parser' %>",
         </table>
     </div>
 </template>
+
+<% if @enable_dob %>
+<template id="template_parseDOB">
+    <div class="flex-rows gap-10px">
+        <label><%= t('new_import.tools.parse_dob.help') %></label>
+        <div class="flex-cols gap-5px">
+            <label for="format" class="width-66p"><%= t('new_import.tools.parse_dob.format_title') %>:</label>
+            <select id="format" class="width-33p">
+                <option value="dd.mm.yyyy" data-order="dmy" data-sep="." selected><%= t('new_import.tools.parse_dob.formats.ddmmyyyy_dot') %></option>
+                <option value="dd-mm-yyyy" data-order="dmy" data-sep="-"><%= t('new_import.tools.parse_dob.formats.ddmmyyyy_hyp') %></option>
+                <option value="dd/mm/yyyy" data-order="dmy" data-sep="/"><%= t('new_import.tools.parse_dob.formats.ddmmyyyy_slash') %></option>
+                <option value="yyyy.mm.dd" data-order="ymd" data-sep="."><%= t('new_import.tools.parse_dob.formats.yyyymmdd_dot') %></option>
+                <option value="yyyy-mm-dd" data-order="ymd" data-sep="-"><%= t('new_import.tools.parse_dob.formats.yyyymmdd_hyp') %></option>
+                <option value="yyyy/mm/dd" data-order="ymd" data-sep="/"><%= t('new_import.tools.parse_dob.formats.yyyymmdd_slash') %></option>
+            </select>
+        </div>
+    </div>
+</template>
+<% end %>
 
 <template id="template_generatePasswords">
     <span class="margin-left-15px">
@@ -574,6 +602,10 @@ I18n.translations[I18n.locale] = I18n.extend((I18n.translations[I18n.locale] || 
         phone: "<%= t('new_import.columns.phone') %>",
         email: "<%= t('new_import.columns.email') %>",
         pnumber: "<%= t('new_import.columns.pnumber') %>",
+<% if @enable_dob %>
+        dob: "<%= t('activeldap.attributes.user.puavoDateOfBirth') %>",
+        raw_dob: "<%= t('new_import.columns.raw_dob') %>",
+<% end %>
     },
 
     group_type: {
@@ -695,6 +727,12 @@ I18n.translations[I18n.locale] = I18n.extend((I18n.translations[I18n.locale] || 
         common_password: "<%= t('new_import.errors.common_password') %>",
         no_group_column: "<%= t('new_import.errors.no_group_column') %>",
         no_password_column: "<%= raw t('new_import.errors.no_password_column') %>",
+<% if @enable_dob %>
+        invalid_dob: "<%= raw t('new_import.errors.invalid_dob') %>",
+        need_one_dob_column: "<%= raw t('new_import.errors.need_one_dob_column') %>",
+        need_one_raw_dob_column: "<%= raw t('new_import.errors.need_one_raw_dob_column') %>",
+        could_not_parse_all_dob: "<%= raw t('new_import.errors.could_not_parse_all_dob') %>",
+<% end %>
     },
 });
 
@@ -718,6 +756,9 @@ initializeImporter({
     permitUserCreation: true,
     <% else %>
     permitUserCreation: false,
+    <% end %>
+    <% if @enable_dob %>
+    enableDOB: true,
     <% end %>
     commonPasswords: COMMON_PASSWORDS,
 });

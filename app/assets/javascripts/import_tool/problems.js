@@ -17,7 +17,7 @@ import { create, getTemplate } from "../common/dom.js";
 const FIRST_N = 10;
 
 // Try to detect problems and potential errors/warnings in the table data
-export function doDetectProblems(data, container, commonPasswords, automaticEmails, selectRows, updateOnly)
+export function doDetectProblems(data, container, commonPasswords, automaticEmails, enableDOB, selectRows, updateOnly)
 {
     const firstCol = data.findColumn("first"),
           lastCol = data.findColumn("last"),
@@ -26,7 +26,8 @@ export function doDetectProblems(data, container, commonPasswords, automaticEmai
           eidCol = data.findColumn("eid"),
           emailCol = data.findColumn("email"),
           phoneCol = data.findColumn("phone"),
-          passwordCol = data.findColumn("password");
+          passwordCol = data.findColumn("password"),
+          dobCol = data.findColumn("dob");
 
     const tableRows = container.querySelectorAll("div#output table tbody tr");
 
@@ -482,6 +483,33 @@ export function doDetectProblems(data, container, commonPasswords, automaticEmai
 
         if (numCommon > 0)
             data.errors.push(_tr('errors.common_password', { count: numCommon }));
+    }
+
+    // Dates of birth (if enabled)
+    if (dobCol !== -1 && enableDOB) {
+        let numInvalid = 0;
+
+        validateCells(dobCol, (value, cell) => {
+            if (value === null || value === "" || value.trim() == "")
+                return true;
+
+            try {
+                const d = new Date(`${value}T12:00:00+00:00`);
+
+                if (isNaN(d)) {
+                    numInvalid++;
+                    return false;
+                }
+
+                return true;
+            } catch (e) {
+                numInvalid++;
+                return false;
+            }
+        });
+
+        if (numInvalid > 0)
+            data.errors.push(_tr('errors.invalid_dob', { count: numInvalid }));
     }
 
     // ----------------------------------------------------------------------------------------------

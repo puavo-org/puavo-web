@@ -1238,6 +1238,8 @@ fi:
         user_edit_expiration_times: "voi muokata käyttäjätunnuksien vanhenemisaikoja"
         user_mass_edit_expiration_times: "voi massamuokata käyttäjätunnuksien vanhenemisaikoja"
         user_mass_change_locale: "voi massavaihtaa käyttäjien kieltä"
+        user_see_dob: "voi nähdä käyttäjien syntymäajat"
+        user_edit_dob: "voi muokata käyttäjien syntymäaikoja"
         create_groups: "voi luoda ryhmiä"
         delete_groups: "voi poistaa ryhmiä"
         mass_delete_groups: "voi massapoistaa useita ryhmiä"
@@ -1278,6 +1280,7 @@ fi:
       no_group_search_hits: "Ei osumia"
       no_groups: "Ei ryhmiä"
       members: "jäsentä"
+      dob_notice: "Syntymäaikatieto on täysin valinnainen. Puavo ei käytä sitä mihinkään."
 
     change_schools:
       title: "Vaihda kouluja"
@@ -1318,6 +1321,8 @@ fi:
         user_edit_expiration_times: "Voi muokata käyttäjätunnuksien vanhenemisaikoja"
         user_mass_edit_expiration_times: "Voi massamuokata käyttäjätunnuksien vanhenemisaikoja (yksittäisten tunnusten vanhenemisaikojen asetuksen on myös oltava sallittu jotta tämä toimisi)"
         user_mass_change_locale: "Voi massavaihtaa käyttäjien kieltä"
+        user_see_dob: "Voi nähdä käyttäjien syntymäajat"
+        user_edit_dob: "Voi muokata käyttäjien syntymäaikoja"
         create_groups: "Voi luoda uusia ryhmiä"
         delete_groups: "Voi poistaa ryhmiä"
         mass_delete_groups: "Voi massapoistaa useita ryhmiä (tavallinen ryhmien poisto on myös oltava sallittuna)"
@@ -1425,6 +1430,7 @@ fi:
       phone: "Puhelinnumero"
       email: "Email-osoite"
       pnumber: "Henkilönumero"
+      raw_dob: "Raaka syntymäaika"
 
     menu:
       fill_column: "Täytä sarake..."
@@ -1435,6 +1441,7 @@ fi:
       parse_groups: "Tulkitse ryhmät..."
       generate_passwords: "Luo salasanoja..."
       add_to_group: "Lisää ryhmään..."
+      parse_dob: "Tulkitse syntymäajat..."
       clear_column: "Tyhjennä sarake"
       clear_selection: "Tyhjennä valitut solut"
       insert_column: "Lisää tyhjä sarake jälkeen"
@@ -1477,6 +1484,7 @@ fi:
       reload_groups: "Päivitä ryhmät"
       overwrite_existing: "Ylikirjoita olemassaolevat arvot"
       reloading: "Päivitetään..."
+      parse: "Tulkitse"
 
     tools:
       download_template:
@@ -1534,6 +1542,18 @@ fi:
         selection_only: "Vain valitut rivit"
         list_title: "Listan nimi tai lyhyt kuvaus (valinnainen)"
         create_list: "Luo lista"
+
+      parse_dob:
+        title: "Tulkitse syntymäajat"
+        help: "Tämä tulkitsee ja muuntaa syntymäajat jostain toisesta päivämäärämuodosta VVVV-KK-PP -muotoon. Jos ajat ovat jo VVVV-KK-PP -muodossa, et tarvitse tätä työkalua. Jos ajat ovat satunnaisesti eri muodoissa, sinun on normalisoitava ne ensin ulkopuolisella työkalulla johonkin allaolevista muodoista."
+        format_title: "Valitse lähdemuoto"
+        formats:
+          ddmmyyyy_dot: "PP.KK.VVVV"
+          ddmmyyyy_hyp: "PP-KK-VVVV"
+          ddmmyyyy_slash: "PP/KK/VVVV"
+          yyyymmdd_dot: "VVVV.KK.PP"
+          yyyymmdd_hyp: "VVVV-KK-PP"
+          yyyymmdd_slash: "VVVV/KK/PP"
 
     status:
       no_data_to_display: "(Ei näytettävää dataa)"
@@ -1633,6 +1653,10 @@ fi:
       common_password: "%{count} rivi(ä) joilla esiintyy huonolaatuinen yleisesti käytetty salasana"
       no_group_column: "Ryhmäsarake puuttuu (uudet käyttäjät yleensä lisätään johonkin opetusryhmään tuonnin aikana)"
       no_password_column: "Salasanasarake puuttuu (uusille käyttäjille on helppo asettaa tässä salasanat)"
+      invalid_dob: "%{count} rivi(ä) joissa on virheellinen syntymäaika (merkitty punaisilla reunoilla)"
+      need_one_dob_column: "Tarvitset tasan yhden syntymäaika -sarakkeen."
+      need_one_raw_dob_column: "Tarvitset tasan yhden raaka syntymäaika -sarakkeen."
+      could_not_parse_all_dob: "Löytyi yksi tai useampi rivi jonka raakaa syntymäikaa ei voitu tulkita. Ne on merkitty punaisilla reunoilla."
 
     pdf:
       no_group: "(Ei lainkaan ryhmää)"
@@ -2421,6 +2445,7 @@ fi:
         puavoLearnerId: "Oppijanumero"
         mpass_materials_charge: "Oppimateriaalien maksullisuus (MPASS)"
         puavoNotes: "Muistiinpanot"
+        puavoDateOfBirth: "Syntymäaika"
       group:
         displayName: "Ryhmän nimi"
         cn: Lyhenne

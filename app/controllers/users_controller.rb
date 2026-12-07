@@ -120,6 +120,11 @@ class UsersController < ApplicationController
       @synchronised_deletions[school.id.to_i] = deletions.to_a.sort
     end
 
+    # Birth dates enabled? Both seeing and editing permissions must be enabled.
+    dob_enabled = Puavo::Helpers.dob?
+    @can_see_dob = dob_enabled && (@is_owner || current_user.has_admin_permission?(:user_see_dob))
+    @can_edit_dob = dob_enabled && (@is_owner || current_user.has_admin_permission?(:user_edit_dob))
+
     respond_to do |format|
       format.html # index.html.erb
     end
@@ -378,6 +383,9 @@ class UsersController < ApplicationController
     # Citrix licensing data
     @citrix_license = @user.puavoCitrixId.nil? ? nil : JSON.parse(@user.puavoCitrixId)
 
+    # Birth dates enabled?
+    @can_see_dob = Puavo::Helpers.dob? && (@viewer_is_an_owner || current_user.has_admin_permission?(:user_see_dob))
+
     respond_to do |format|
       format.html # show.html.erb
       format.xml  { render :xml => @user }
@@ -434,6 +442,11 @@ class UsersController < ApplicationController
 
     get_group_list
 
+    # Birth dates enabled? Both seeing and editing permissions must be enabled.
+    dob_enabled = Puavo::Helpers.dob?
+    @can_see_dob = dob_enabled && (@is_owner || current_user.has_admin_permission?(:user_see_dob))
+    @can_edit_dob = dob_enabled && (@is_owner || current_user.has_admin_permission?(:user_edit_dob))
+
     respond_to do |format|
       format.html # new.html.erb
       format.xml  { render :xml => @user }
@@ -456,6 +469,11 @@ class UsersController < ApplicationController
     setup_integrations_for_form(@school, false)
 
     get_group_list
+
+    # Birth dates enabled? Both seeing and editing permissions must be enabled.
+    dob_enabled = Puavo::Helpers.dob?
+    @can_see_dob = dob_enabled && (@is_owner || current_user.has_admin_permission?(:user_see_dob))
+    @can_edit_dob = dob_enabled && (@is_owner || current_user.has_admin_permission?(:user_edit_dob))
   end
 
   # POST /:school_id/users
@@ -1430,6 +1448,7 @@ class UsersController < ApplicationController
           :uid,
           :puavoLocale,
           :puavoEduPersonPersonnelNumber,
+          :puavoDateOfBirth,
           :image,
           :puavoLocked,
           :expirationValue,       # won't actually work as expected, see the comment in create()
@@ -1441,6 +1460,16 @@ class UsersController < ApplicationController
           :mail=>[],
           :telephoneNumber=>[],
           :puavoEduPersonAffiliation=>[]).to_hash
+
+      if Puavo::Helpers.dob?
+        # The HTML date input element returns YYYY-MM-DD values, but LDAP wants a full timestamp
+        # so specify a time
+        if u['puavoDateOfBirth'] && u['puavoDateOfBirth'] != ''
+          u['puavoDateOfBirth'] = Time.parse("#{u['puavoDateOfBirth']}T12:00:00+00:00")
+        end
+      else
+        u.delete('puavoDateOfBirth')
+      end
 
       # deduplicate arrays, as LDAP really does not like duplicate entries...
       u["mail"].uniq! if u.key?("mail")

@@ -6,7 +6,7 @@ Version 1.0.2
 */
 
 import { create, getTemplate, toggleClass } from "../common/dom.js";
-import { _tr, clamp } from "../common/utils.js";
+import { _tr, clamp, pad } from "../common/utils.js";
 import { loadSettings, saveSettings } from "./settings.js";
 
 import {
@@ -655,7 +655,8 @@ function detectProblems(selectRows=false)
         return;
     }
 
-    doDetectProblems(state.importData, state.container, state.commonPasswords, state.automaticEmails, selectRows, state.SETTINGS.import.mode == 2);
+    doDetectProblems(state.importData, state.container, state.commonPasswords, state.automaticEmails,
+                     state.importData.enableDOB, selectRows, state.SETTINGS.import.mode == 2);
 
     toggleClass(output, "hidden", state.importData.errors.length == 0 && state.importData.warnings.length == 0);
 
@@ -1408,6 +1409,32 @@ function onFillColumn(e)
 
             break;
 
+        case "dob":
+            if (targetID == "parse_dob") {
+                const rawCol = state.importData.findColumn("raw_dob");
+
+                if (rawCol === -1) {
+                    window.alert(_tr("alerts.need_one_raw_dob"));
+                    return;
+                }
+
+                setTitle("parse_dob");
+                showButton("parse");
+                width = 400;
+                content = getTemplate("parseDOB");
+            } else {
+                setTitle(selection ? "fill_selection" : "fill_column");
+                showButton("fill");
+
+                content = getTemplate("genericFill");
+
+                if (selection)
+                    content.querySelector("label#column").remove();
+                else content.querySelector("label#selection").remove();
+            }
+
+            break;
+
         default:
             setTitle(selection ? "fill_selection" : "fill_column");
             showButton("fill");
@@ -1539,6 +1566,20 @@ function onClickFillColumn(e)
             }
 
             break;
+
+        case "dob":
+            if (popup.contents.querySelector("header").dataset.for == "parse_dob") {
+                const select = popup.contents.querySelector("select#format"),
+                      item = select.options[select.selectedIndex],
+                      order = item.dataset.order,
+                      separator = item.dataset.sep;
+
+                parseDOB(order, separator, overwrite);
+                return;
+            } else {
+                value = popup.contents.querySelector("input#value").value;
+                console.log(`Filling column ${state.targetColumn.index} with "${value}" (overwrite=${overwrite})`);
+            }
 
         default:
             value = popup.contents.querySelector("input#value").value;
@@ -1751,6 +1792,124 @@ function parseGroups(magicTable, overwrite)
         window.alert(_tr("alerts.could_not_parse_all_groups"));
 }
 
+// Maps individual date components into YYYY-MM-DD order
+const DATE_ORDERS = {
+    "dmy": [2, 1, 0],
+    "mdy": [2, 0, 1],
+    "ymd": [0, 1, 2],
+};
+
+function parseDate(s, order, sep)
+{
+    if (!(order in DATE_ORDERS)) {
+        console.error(`parseDate(): unknown date order "${order}"`);
+        return null;
+    }
+
+    const parts = s.split(sep);
+
+    if (parts.length != 3) {
+        console.error(`parseDate(): "${s}" does not contain three parts when split by "${sep}"`);
+        return null;
+    }
+
+    const orderLookup = DATE_ORDERS[order];
+    let out = [];
+
+    for (let i = 0; i < 3; i++) {
+        const r = parts[orderLookup[i]],
+              v = parseInt(r, 10);
+
+        if (isNaN(v)) {
+            console.error(`parseDate(): "${r}" is not a number`);
+            return null;
+        }
+
+        out[i] = v;
+    }
+
+    return out;
+}
+
+function parseDOB(order, separator, overwrite)
+{
+    // Count the columns
+    let numRawDOB = 0,
+        numDOB = 0;
+
+    for (let i = 0; i < state.importData.headers.length; i++) {
+        switch (state.importData.headers[i]) {
+            case "raw_dob":
+                numRawDOB++;
+                break;
+
+            case "dob":
+                numDOB++;
+                break;
+
+            default:
+                break;
+        }
+    }
+
+    if (numDOB != 1) {
+        window.alert(_tr("alerts.need_one_dob_column"));
+        return;
+    }
+
+    if (numRawDOB != 1) {
+        window.alert(_tr("alerts.need_one_raw_dob_column"));
+        return;
+    }
+
+    const srcCol = state.importData.findColumn("raw_dob"),
+          dstCol = state.importData.findColumn("dob");
+
+    const [start, end] = getFillRange();
+    let missing = false;
+
+    // Change data and update the table, in one loop
+    let tableRows = state.container.querySelectorAll("div#output table tbody tr");
+
+    for (let rowNum = start; rowNum < end; rowNum++) {
+        let values = state.importData.rows[rowNum].cellValues;
+
+        if (values[state.targetColumn.index] != "" && !overwrite)
+            continue;
+
+        const tableCell = tableRows[rowNum].children[state.targetColumn.index + NUM_ROW_HEADERS];
+
+        if (values[srcCol] == "") {
+            values[state.targetColumn.index] = null;
+            tableCell.innerText = null;
+            tableCell.classList.toggle("empty", true);
+            continue;
+        }
+
+        // Parse the source date
+        const parsed = parseDate(values[srcCol], order, separator);
+
+        const dateString = parsed ? `${pad(parsed[0], 4)}-${pad(parsed[1], 2)}-${pad(parsed[2], 2)}` : values[srcCol];
+
+        values[state.targetColumn.index] = dateString;
+        tableCell.innerText = dateString;
+        tableCell.classList.remove("empty");
+
+        if (parsed === null)
+            missing++;
+    }
+
+    // ----------------------------------------------------------------------------------------------
+    // End reports
+
+    // Update the table before displaying the message boxes
+    detectProblems();
+    updateStatistics();
+
+    if (missing)
+        window.alert(_tr("errors.could_not_parse_all_dob"));
+}
+
 // Generates random passwords
 function generatePasswords(overwrite)
 {
@@ -1921,6 +2080,15 @@ function onOpenColumnMenu(e)
 
             // But since they're optional, they can be empty
             enableClear = true;
+            break;
+
+        case "dob":
+            keep.push("parse_dob");
+            actions.push("parse_dob");
+            break;
+
+        case "raw_dob":
+            // Nothing to do
             break;
 
         default:
@@ -3206,16 +3374,23 @@ function buildInferTable()
 
     const keys = new Map();
 
+    // Skip date of birth infers if they're not enabled
+    const skipDOB = v => v == "dob" && !state.importData.enableDOB;
+
     // Seed the lookup table with non-inferred names. JavaScript's Set maintains insertion
     // order, which is perfect for us, because now we can use INFERRED_NAMES to control the
     // order in which the names appear on the table. Set is needed, because the infer table
     // contains also the non-inferred names, and some column types have no inferred names.
-    for (const [k, v] of Object.entries(_tr("columns")))
-        keys.set(k, new Set([k]));
+    for (const [k, v] of Object.entries(_tr("columns"))) {
+        if (!skipDOB(v))
+            keys.set(k, new Set([k]));
+    }
 
     // Then add infers
-    for (const [k, v] of Object.entries(INFERRED_NAMES))
-        keys.get(v).add(k);
+    for (const [k, v] of Object.entries(INFERRED_NAMES)) {
+        if (!skipDOB(v))
+            keys.get(v).add(k);
+    }
 
     // Finally build the table
     let html = "";
@@ -3244,6 +3419,7 @@ export function initializeImporter(params)
         state.importData.currentSchoolName = params.schoolName;
         state.importData.currentUserName = params.currentUserName;
         state.importData.permitUserCreation = params.permitUserCreation;
+        state.importData.enableDOB = params.enableDOB ?? false;
 
         if ("groups" in params)
             state.importData.setGroups(params.groups);

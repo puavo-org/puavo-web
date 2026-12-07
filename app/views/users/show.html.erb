@@ -187,6 +187,13 @@
     <td><%= h @user.puavoEduPersonPersonnelNumber %></td>
   </tr>
 
+  <% if @can_see_dob %>
+  <tr>
+    <th><%= t('activeldap.attributes.user.puavoDateOfBirth') %></th>
+    <td><%= utc_date_for_localization(@user.puavoDateOfBirth) %></td>
+  </tr>
+  <% end %>
+
   <% if current_user.organisation_owner? %>
   <tr>
     <th><%= t('activeldap.attributes.user.puavoSshPublicKey') %></th>

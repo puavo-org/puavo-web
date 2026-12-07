@@ -1239,6 +1239,8 @@ de:
         user_edit_expiration_times: "kann Ablaufzeiten von Benutzerkonten festlegen und löschen"
         user_mass_edit_expiration_times: "kann Ablaufzeiten von Benutzerkonten massenhaft festlegen und löschen"
         user_mass_change_locale: "kann Sprache für mehrere Benutzer gleichzeitig ändern"
+        user_see_dob: "kann Geburtsdaten der Benutzer einsehen"
+        user_edit_dob: "kann Geburtsdaten der Benutzer bearbeiten"
         create_groups: "kann Gruppen erstellen"
         delete_groups: "kann Gruppen löschen"
         mass_delete_groups: "kann Gruppen massenhaft löschen"
@@ -1279,6 +1281,7 @@ de:
       no_group_search_hits: "Keine Treffer"
       no_groups: "Keine Gruppen"
       members: "Mitglieder"
+      dob_notice: "Die Angabe des Geburtsdatums ist völlig optional. Puavo verwendet sie für nichts."
 
     change_schools:
       title: "Schulen von Benutzer \"%{name}\" ändern"
@@ -1319,6 +1322,8 @@ de:
         user_edit_expiration_times: "Kann Ablaufzeiten von Benutzerkonten festlegen und löschen"
         user_mass_edit_expiration_times: "Kann Ablaufzeiten von Benutzerkonten massenhaft festlegen und löschen (das Festlegen und Löschen einzelner Benutzerablaufzeiten muss ebenfalls erlaubt sein, damit dies funktioniert)"
         user_mass_change_locale: "Kann Sprache für mehrere Benutzer gleichzeitig ändern"
+        user_see_dob: "Kann Geburtsdaten der Benutzer einsehen"
+        user_edit_dob: "Kann Geburtsdaten der Benutzer bearbeiten"
         create_groups: "Kann neue Gruppen erstellen"
         delete_groups: "Kann Gruppen löschen"
         mass_delete_groups: "Kann Gruppen massenhaft löschen (normale Gruppenlöschung muss ebenfalls gewährt sein)"
@@ -1426,6 +1431,7 @@ de:
       phone: "Telefonnummer"
       email: "E-Mail-Adresse"
       pnumber: "Personalnummer"
+      raw_dob: "Geburtsdatum (Originalformat)"
 
     menu:
       fill_column: "Spalte füllen..."
@@ -1436,6 +1442,7 @@ de:
       parse_groups: "Gruppen parsen..."
       generate_passwords: "Passwörter generieren..."
       add_to_group: "Zu Gruppe hinzufügen..."
+      parse_dob: "Geburtsdaten umwandeln..."
       clear_column: "Spalte leeren"
       clear_selection: "Ausgewählte Spalten leeren"
       insert_column: "Neue Spalte einfügen nach"
@@ -1478,6 +1485,7 @@ de:
       reload_groups: "Gruppen neu laden"
       overwrite_existing: "Bestehende Werte überschreiben"
       reloading: "Wird neu geladen..."
+      parse: "Umwandeln"
 
     tools:
       download_template:
@@ -1535,6 +1543,18 @@ de:
         selection_only: "Nur ausgewählte Zeilen"
         list_title: "Listenname oder kurze Beschreibung (optional)"
         create_list: "Liste erstellen"
+
+      parse_dob:
+        title: "Geburtsdaten umwandeln"
+        help: "Dieses Tool wandelt Geburtsdaten aus einem anderen Datumsformat in das Format JJJJ-MM-TT um. Liegen die Daten bereits im Format JJJJ-MM-TT vor, wird dieses Tool nicht benötigt. Liegen die Daten in unterschiedlichen Formaten vor, müssen Sie sie zunächst mit einem externen Tool in eines der unten aufgeführten Formate bringen."
+        format_title: "Quellformat auswählen"
+        formats:
+          ddmmyyyy_dot: "TT.MM.JJJJ"
+          ddmmyyyy_hyp: "TT-MM-JJJJ"
+          ddmmyyyy_slash: "TT/MM/JJJJ"
+          yyyymmdd_dot: "JJJJ.MM.TT"
+          yyyymmdd_hyp: "JJJJ-MM-TT"
+          yyyymmdd_slash: "JJJJ/MM/TT"
 
     status:
       no_data_to_display: "(Keine Daten zum Anzeigen)"
@@ -1634,6 +1654,10 @@ de:
       common_password: "%{count} Zeile(n) mit einem allgemeinen, schwachen Passwort"
       no_group_column: "Keine Gruppenspalte (neue Benutzer werden normalerweise beim Erstellen ihrer Konten zu einer Lerngruppe hinzugefügt)"
       no_password_column: "Keine Passwortspalte (hier ist es einfach, Passwörter für neue Benutzer festzulegen)"
+      invalid_dob: "%{count} Zeile(n) mit ungültigem Geburtsdatum (mit rotem Rand markiert)"
+      need_one_dob_column: "Es muss genau eine Spalte für das Geburtsdatum vorhanden sein."
+      need_one_raw_dob_column: "Es muss genau eine Spalte für das Geburtsdatum im Originalformat vorhanden sein."
+      could_not_parse_all_dob: "Bei einer oder mehreren Zeilen konnte das Geburtsdatum nicht umgewandelt werden. Diese Zeilen sind rot umrandet."
 
     pdf:
       no_group: "(Keine Gruppe)"
@@ -2422,6 +2446,7 @@ de:
         puavoLearnerId: "Lerner-ID"
         mpass_materials_charge: "Lernmittelgebühr (MPASS)"
         puavoNotes: "Notizen"
+        puavoDateOfBirth: "Geburtsdatum"
       group:
         displayName: Gruppenname
         cn: Kürzel

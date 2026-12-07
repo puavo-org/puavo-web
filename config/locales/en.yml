@@ -1238,6 +1238,8 @@ en:
         user_edit_expiration_times: "can set and clear user account expiration times"
         user_mass_edit_expiration_times: "can mass set and clear user account expiration times"
         user_mass_change_locale: "can mass change users' locale"
+        user_see_dob: "can see user's birth dates"
+        user_edit_dob: "can edit user's birth dates"
         create_groups: "can create groups"
         delete_groups: "can delete groups"
         mass_delete_groups: "can mass delete groups"
@@ -1278,6 +1280,7 @@ en:
       no_group_search_hits: "No hits"
       no_groups: "No groups"
       members: "members"
+      dob_notice: "The date of birth is completely optional. Puavo does not use it for anything."
 
     change_schools:
       title: "Change Schools"
@@ -1318,6 +1321,8 @@ en:
         user_edit_expiration_times: "Can set and clear user account expiration times"
         user_mass_edit_expiration_times: "Can mass set and clear user account expiration times (setting and clearing individual user's expiration times must also be permitted for this to work)"
         user_mass_change_locale: "Can mass change users' locale"
+        user_see_dob: "Can see user's birth dates"
+        user_edit_dob: "Can edit user's birth dates"
         create_groups: "Can create new groups"
         delete_groups: "Can delete groups"
         mass_delete_groups: "Can mass delete groups (normal group deletion must also be granted)"
@@ -1425,6 +1430,7 @@ en:
       phone: "Phone number"
       email: "Email address"
       pnumber: "Personnel number"
+      raw_dob: "Raw Date of Birth"
 
     menu:
       fill_column: "Fill column..."
@@ -1435,6 +1441,7 @@ en:
       parse_groups: "Parse groups..."
       generate_passwords: "Generate passwords..."
       add_to_group: "Add to group..."
+      parse_dob: "Parse birth dates..."
       clear_column: "Clear column"
       clear_selection: "Clear selected columns"
       insert_column: "Insert new column after"
@@ -1477,6 +1484,7 @@ en:
       reload_groups: "Reload groups"
       overwrite_existing: "Overwrite existing values"
       reloading: "Reloading..."
+      parse: "Parse"
 
     tools:
       download_template:
@@ -1534,6 +1542,18 @@ en:
         selection_only: "Selected rows only"
         list_title: "List name or short description (optional)"
         create_list: "Create list"
+
+      parse_dob:
+        title: "Parse birth dates"
+        help: "This interprets and converts raw birth dates from some other date format into the YYYY-MM-DD format. If the dates are already in the YYYY-MM-DD format, you don't need this tool. If the dates are in random formats, you must normalise them first with an external tool into one of the formats listed below."
+        format_title: "Select the source format"
+        formats:
+          ddmmyyyy_dot: "DD.MM.YYYY"
+          ddmmyyyy_hyp: "DD-MM-YYYY"
+          ddmmyyyy_slash: "DD/MM/YYYY"
+          yyyymmdd_dot: "YYYY.MM.DD"
+          yyyymmdd_hyp: "YYYY-MM-DD"
+          yyyymmdd_slash: "YYYY/MM/DD"
 
     status:
       no_data_to_display: "(No data to display)"
@@ -1633,6 +1653,10 @@ en:
       common_password: "%{count} row(s) with a common, poor-quality password"
       no_group_column: "No group column (new users are usually added to a teaching group when their accounts are created)"
       no_password_column: "No password column (here it's easy to set passwords for new users)"
+      invalid_dob: "%{count} row(s) with an invalid date of birth (indicated with red borders)"
+      need_one_dob_column: "You need exactly one date of birth column."
+      need_one_raw_dob_column: "You need exactly one raw date of birth column."
+      could_not_parse_all_dob: "Found one or more rows whose raw date of birth could not be parsed. They have been marked with red borders."
 
     pdf:
       no_group: "(No group at all)"
@@ -2421,6 +2445,7 @@ en:
         puavoLearnerId: "Learner ID"
         mpass_materials_charge: "Learning materials charge (MPASS)"
         puavoNotes: "Notes"
+        puavoDateOfBirth: "Date of Birth"
       group:
         displayName: Group name
         cn: Abbreviation

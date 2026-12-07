@@ -700,3 +700,13 @@ Feature: Manage users
     And I should see "Remove the expiration time"
     When I follow "Edit..."
     Then I should see "Account expires at"
+
+  # Since dates of birth must be explicitly enabled in organisations.yml and the test
+  # organisations in puavo-standalone do not have it enabled, it should not be visible
+  # on any page, ever.
+  # TODO: How do we test that they're *present* and they work, if they're enabled?
+  Scenario: Date of Birth information should be absent
+    Given I am on the new user page
+    Then I should not see "Date of Birth"
+    Given I am on the show user page with "admin"
+    Then I should not see "Date of Birth"
