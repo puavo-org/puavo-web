@@ -15,11 +15,11 @@ export function escapeHTML(s)
         return s;
 
     // I wonder how safe/reliable this is?
-    return s.replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
+    return s.replaceAll(/&/g, "&amp;")
+            .replaceAll(/</g, "&lt;")
+            .replaceAll(/>/g, "&gt;")
+            .replaceAll(/"/g, "&quot;")
+            .replaceAll(/'/g, "&#039;");
 }
 
 // Math.clamp() does not exist at the moment
