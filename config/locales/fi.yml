@@ -1425,7 +1425,7 @@ fi:
       password: "Salasana"
       eid: "Ulkoinen ID"
       group: "Ryhmä"
-      rawgroup: "Käsittelemätön ryhmä"
+      rawgroup: "Raaka ryhmä"
       licenses: "Lisenssit"
       phone: "Puhelinnumero"
       email: "Email-osoite"
