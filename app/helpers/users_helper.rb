@@ -30,8 +30,8 @@ module UsersHelper
       puavoExternalId
       puavoId
       puavoLearnerId
-      puavoLocale
       puavoLicenses
+      puavoLocale
       puavoLocked
       puavoMFAEnabled
       puavoNotes
