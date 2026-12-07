@@ -74,7 +74,7 @@ const COLUMN_DEFINITIONS = {
         title: "<%= t('organisations.all_admins.columns.name') %>",
         transform: entry => {
             return {
-                display: `<a href="/users/${entry.school_id}/users/${entry.id}">${entry.name}</a> (${entry.username})`,
+                display: `<a href="/users/${entry.school_id}/users/${entry.id}">${escapeHTML(entry.name)}</a> (${entry.username})`,
                 filter: entry.name,
                 sort: entry.name,
                 export: entry.name,
@@ -93,7 +93,7 @@ const COLUMN_DEFINITIONS = {
             const name = SCHOOLS[entry.school_id].name;
 
             return {
-                display: `<a href="/users/schools/${entry.school_id}">${name}</a>`,
+                display: `<a href="/users/schools/${entry.school_id}">${escapeHTML(name)}</a>`,
                 filter: name,
                 sort: name,
                 export: name
@@ -113,8 +113,8 @@ const COLUMN_DEFINITIONS = {
                 const school = SCHOOLS[id];
 
                 let v = (school.id === null) ?
-                    `<span class="missingData">${school.name}</span>` :
-                    `<a href="/users/schools/${id}">${school.name}</a>`;
+                    `<span class="missingData">${escapeHTML(school.name)}</span>` :
+                    `<a href="/users/schools/${id}">${escapeHTML(school.name)}</a>`;
 
                 if (school.id !== null && entry.school_id != id && !entry.other_schools.includes(id))
                     v += ` <span class="invalidAdminSchool" title="<%= t('organisations.all_admins.invalid_admin_school') %>">⚠️</span>`;
@@ -136,7 +136,7 @@ const COLUMN_DEFINITIONS = {
             for (const id of entry.other_schools) {
                 const name = SCHOOLS[id].name;
 
-                schools.push([`<a href="/users/schools/${id}">${name}</a>`, name]);
+                schools.push([`<a href="/users/schools/${id}">${escapeHTML(name)}</a>`, name]);
             }
 
             return sortSchools(schools);
