@@ -131,7 +131,7 @@ describe PuavoRest::Password do
       assert_equal "successfully", data["status"]
 
       jwt = $mailer.options[:body].match("https://example.puavo.net/users/password/(.+)/reset$")[1]
-      jwt_decode_data = JWT.decode(jwt, "foobar")
+      jwt_decode_data = JWT.decode(jwt, 'weV9r1RXD5I1xjhBTFbyHivX1hzoBA96fVp0H900QV3Nifvxef')
       jwt_data = jwt_decode_data[0] # jwt_decode_data is [payload, header]
 
       assert_equal "bob@example.com", $mailer.options[:to]

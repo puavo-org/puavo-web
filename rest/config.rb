@@ -43,7 +43,7 @@ if ENV['RACK_ENV'] == 'test' then
     "bootserver" => true,
     "cloud" => true,
     "password_management" => {
-      "secret" => "foobar",
+      "secret" => 'weV9r1RXD5I1xjhBTFbyHivX1hzoBA96fVp0H900QV3Nifvxef',
       "lifetime" => 3600,
       "ip_whitelist" => ['127.0.0.1'],
       "smtp" => {

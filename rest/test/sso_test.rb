@@ -4,6 +4,12 @@ require_relative "./helper"
 require "addressable/uri"
 require "jwt"
 
+# These need to be at least 32 bytes long
+SHARED_SECRET_1 = "this is a shared secret string that's long enough for the JWT gem to accept"
+SHARED_SECRET_2 = "this is a second shared secret string that's long enough for the JWT gem to accept"
+SHARED_SECRET_3 = "this is a third shared secret string that's long enough for the JWT gem to accept"
+VERIFIED_SHARED_SECRET = "this is a VERIFIED shared secret string that's long enough for the JWT gem to accept"
+
 describe PuavoRest::SSO do
   def activate_organisation_services(s)
     PuavoRest::Organisation.all.each do |org|
@@ -71,7 +77,7 @@ describe PuavoRest::SSO do
     @external_service.classes = ["top", "puavoJWTService"]
     @external_service.cn = "Testing Service"
     @external_service.puavoServiceDomain = "test-client-service.example.com"
-    @external_service.puavoServiceSecret = "this is a shared secret"
+    @external_service.puavoServiceSecret = SHARED_SECRET_1
     @external_service.description = "Description"
     @external_service.mail = "contact@test-client-service.example.com"
     @external_service.puavoServiceTrusted = false
@@ -81,7 +87,7 @@ describe PuavoRest::SSO do
     @external_service2.classes = ['top', 'puavoJWTService']
     @external_service2.cn = 'Service with SSO sessions'
     @external_service2.puavoServiceDomain = 'session_test.example.com'
-    @external_service2.puavoServiceSecret = 'password'
+    @external_service2.puavoServiceSecret = SHARED_SECRET_2
     @external_service2.puavoServiceTrusted = false
     @external_service2.save!
 
@@ -89,7 +95,7 @@ describe PuavoRest::SSO do
     @external_service3.classes = ['top', 'puavoJWTService']
     @external_service3.cn = 'Another service with SSO sessions'
     @external_service3.puavoServiceDomain = 'session_test2.example.com'
-    @external_service3.puavoServiceSecret = 'password2'
+    @external_service3.puavoServiceSecret = SHARED_SECRET_3
     @external_service3.puavoServiceTrusted = false
     @external_service3.save!
 
@@ -529,7 +535,7 @@ describe PuavoRest::SSO do
         url = Addressable::URI.parse(last_response.headers["Location"])
         assert url.query_values["jwt"], "has jwt token"
 
-        jwt_decode_data = JWT.decode(url.query_values["jwt"], "this is a shared secret")
+        jwt_decode_data = JWT.decode(url.query_values['jwt'], SHARED_SECRET_1)
         jwt_decode_data[0] # jwt_decode_data is [payload, header]
       end
 
@@ -653,7 +659,7 @@ describe PuavoRest::SSO do
       @sub_service.classes = ["top", "puavoJWTService"]
       @sub_service.cn = "Sub Service"
       @sub_service.puavoServiceDomain = "test-client-service.example.com"
-      @sub_service.puavoServiceSecret = "other shared secret"
+      @sub_service.puavoServiceSecret = SHARED_SECRET_2
       @sub_service.description = "Description"
       @sub_service.mail = "contact@test-client-service.example.com"
       @sub_service.puavoServicePathPrefix = "/prefix"
@@ -715,7 +721,7 @@ describe PuavoRest::SSO do
       @verified_service.classes = ['top', 'puavoJWTService']
       @verified_service.cn = 'Verified service'
       @verified_service.puavoServiceDomain = 'verified.example.com'
-      @verified_service.puavoServiceSecret = 'verified'
+      @verified_service.puavoServiceSecret = VERIFIED_SHARED_SECRET
       @verified_service.puavoServiceTrusted = true
       @verified_service.save!
 
