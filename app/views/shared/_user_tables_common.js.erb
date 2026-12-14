@@ -327,7 +327,7 @@ const COLUMN_DEFINITIONS = {
     school: {
         attribute: "puavoEduPersonPrimarySchool",
         title: "<%= t('columns.primary_school') %>",
-        transformer: (context, dn, entry) => { return { value: context.schools[entry.puavoEduPersonPrimarySchool[0]].name } },
+        transformer: (context, dn, entry) => { return { value: escapeHTML(context.schools[entry.puavoEduPersonPrimarySchool[0]].name) } },
     },
 <% end %>
 

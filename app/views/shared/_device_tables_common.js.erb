@@ -646,7 +646,7 @@ const COLUMN_DEFINITIONS = {
             const conf = Object.entries(JSON.parse(entry.puavoConf));
 
             return {
-                display: `<ul class="margin-0 padding-left-20px">` + conf.map(e => `<li>${e[0]} = <code>${escapeHTML(e[1])}</code></li>`).join("") + `</ul>`,
+                display: `<ul class="margin-0 padding-left-20px">` + conf.map(e => `<li>${escapeHTML(e[0])} = <code>${escapeHTML(e[1])}</code></li>`).join("") + `</ul>`,
                 filter: conf.join(" "),
                 sort: conf.join(" "),
                 export: conf,
