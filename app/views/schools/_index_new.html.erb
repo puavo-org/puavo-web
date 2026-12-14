@@ -27,6 +27,39 @@ end %>
 
 <%= render partial: 'shared/supertable_translations', formats: [:js] %>
 
+function formatRelease(context, image)
+{
+    if (image === undefined)
+        return undefined;
+
+    image = escapeHTML(image.replace(".img", ""));
+
+    // Colorize the image name based on the underlying Debian release, even if the image name isn't an official release
+    const debian = ["trixie", "bookworm", "bullseye", "buster"].find(r => image.includes(r));
+
+    const displayImage = debian ? `<span class="release-${debian}">${image}</span>` : image;
+
+    if (!(image in context.releases)) {
+        if (debian) {
+            return {
+                display: displayImage,
+                filter: image,
+                sort: image.toLowerCase(),
+                export: image,
+            };
+        } else return { value: image };
+    }
+
+    const release = context.releases[image];
+
+    return {
+        display: `${displayImage} <span class="releaseName">(${release})</span>`,
+        filter: `${image} ${release}`,
+        sort: `${image} ${release}`.toLowerCase(),
+        export: `${image} (${release})`,
+    };
+}
+
 // Possible integrations, in order they're listed and with tooltips
 const INTEGRATION_TYPES = [
     ["in", "<%= t('schools.integrations.in') %>" ],
@@ -42,18 +75,20 @@ const INTEGRATION_TYPES = [
 const COLUMN_DEFINITIONS = {
     id: {
         title: "<%= t('columns.puavoid') %>",
+        attribute: "puavoId",
         type: ST.ColumnType.NUMERIC,
         alias: ["puavoid"],
     },
 
     name: {
         title: "<%= t('activeldap.attributes.school.displayName') %>",
-        transform: entry => {
+        attribute: "displayName",
+        transformer: (context, dn, entry) => {
             return {
-                display: `<a href="${entry.link}">${escapeHTML(entry.name)}</a>`,
-                filter: entry.name,
-                sort: entry.name,
-                export: entry.name
+                display: `<a href="/users/schools/${entry.puavoId[0]}">${escapeHTML(entry.displayName[0])}</a>`,
+                filter: entry.displayName[0],
+                sort: entry.displayName[0],
+                export: entry.displayName[0]
             };
         }
     },
@@ -61,45 +96,52 @@ const COLUMN_DEFINITIONS = {
     integrations: {
         title: "<%= t('columns.schools.integrations') %>",
         flags: ST.ColumnFlag.ARRAY,
-        transform: entry => {
+        synthesizer: (context, dn, entry) => {
+            const integrations = context.integrations[dn];
+
+            if (integrations === undefined)
+                return undefined;
+
             let display = [],
                 sortable = [];
 
-            const available = Object.keys(entry.integrations);
+            const available = Object.keys(integrations);
 
             for (const integration of INTEGRATION_TYPES) {
-                const type = integration[0],
-                      title = integration[1];
+                const type = integration[0];
 
-                if (available.includes(type)) {
-                    switch (type) {
-                        case "in":
-                            for (const system of entry.integrations[type])
-                                display.push(`<li class="${type}" title="${title}">${system}<span class="dirIn"></span>Puavo</li>`);
+                if (!available.includes(type))
+                    continue;
 
-                            break;
+                const title = integration[1];
 
-                        case "out":
-                            for (const system of entry.integrations[type])
-                                display.push(`<li class="${type}" title="${title}">Puavo<span class="dirOut"></span>${system}</li>`);
+                switch (type) {
+                    case "in":
+                        for (const system of integrations[type])
+                            display.push(`<li class="${type}" title="${title}">${system}<span class="dirIn"></span>Puavo</li>`);
 
-                            break;
+                        break;
 
-                        case "inout":
-                            for (const system of entry.integrations[type])
-                                display.push(`<li class="${type}" title="${title}">Puavo<span class="dirInOut"></span>${system}</li>`);
+                    case "out":
+                        for (const system of integrations[type])
+                            display.push(`<li class="${type}" title="${title}">Puavo<span class="dirOut"></span>${system}</li>`);
 
-                            break;
+                        break;
 
-                        default:
-                            for (const system of entry.integrations[type])
-                                display.push(`<li class="${type}" title="${title}">${system}</li>`);
+                    case "inout":
+                        for (const system of integrations[type])
+                            display.push(`<li class="${type}" title="${title}">Puavo<span class="dirInOut"></span>${system}</li>`);
 
-                            break;
-                    }
+                        break;
 
-                    sortable.push(entry.integrations[type]);
+                    default:
+                        for (const system of integrations[type])
+                            display.push(`<li class="${type}" title="${title}">${system}</li>`);
+
+                        break;
                 }
+
+                sortable.push(integrations[type]);
             }
 
             sortable = sortable.flat();
@@ -115,41 +157,58 @@ const COLUMN_DEFINITIONS = {
 
     prefix: {
         title: "<%= t('activeldap.attributes.school.puavoSchoolNameAbbreviation') %>",
+        attribute: "cn"
     },
 
     boot_servers: {
         title: "<%= t('activeldap.attributes.school.bootservers') %>",
-        transform: entry => {
-            const plain = entry.boot_servers.map(s => s[0]).join(", "); // used for filtering and sorting
+        synthesizer: (context, dn, entry) => {
+            const servers = context.boot_servers[dn];
+
+            if (servers === undefined)
+                return undefined;
+
+            let display = [],
+                plain = [];
+
+            for (const s of servers) {
+<% if @is_owner %>
+                display.push(`<a href="/devices/servers/${s.id}">${escapeHTML(s.name)}</a>`);
+<% else %>
+                display.push(escapeHTML(s.name));
+<% end %>
+                plain.push(s.name);
+            }
+
+            plain = plain.join(", ");
 
             return {
-<% if current_user.organisation_owner? %>
-                display: entry.boot_servers.map(s => `<a href="${s[1]}">${s[0]}</a>`).join("<br>"),
-<% else %>
-                display: entry.boot_servers.map(s => s[0]).join("<br>"),
-<% end %>
+                display: display.join("<br>"),
                 filter: plain,
-                sort: plain,
-                export: plain
+                sort: plain
             };
         }
     },
 
     tags: {
         title: "<%= t('columns.tags') %>",
+        attribute: "puavoTag",
         flags: ST.ColumnFlag.ARRAY,
     },
 
     school_code: {
         title: "<%= t('activeldap.attributes.school.puavoSchoolCode') %>",
+        attribute: "puavoSchoolCode",
     },
 
     school_oid: {
         title: "<%= t('columns.schools.oid') %>",
+        attribute: "puavoSchoolOID",
     },
 
     eid: {
         title: "<%= t('activeldap.attributes.school.puavoExternalId') %>",
+        attribute: "puavoExternalId",
         flags: ST.ColumnFlag.F_NULLABLE,
         alias: ["external_id"]
     },
@@ -157,16 +216,18 @@ const COLUMN_DEFINITIONS = {
     ers: {
         title: "<%= t('columns.schools.ers') %>",
         flags: ST.ColumnFlag.ARRAY,
-        transform: entry => {
-            if (entry.ers === undefined || entry.ers === null || entry.ers.length == 0)
+        synthesizer: (context, dn, entry) => {
+            const ers = context.ers[dn];
+
+            if (ers === undefined || ers === null || ers.length == 0)
                 return undefined;
 
             let display = [],
                 filter = [];
 
-            for (const e of entry.ers) {
-                display.push(`<a href="${e.link}">${escapeHTML(e.hostname)}</a>`);
-                filter.push(e.hostname);
+            for (const e of ers) {
+                display.push(`<a href="${e.link}">${escapeHTML(e.name)}</a>`);
+                filter.push(e.name);
             }
 
             return {
@@ -175,109 +236,117 @@ const COLUMN_DEFINITIONS = {
                 sort: filter,
                 export: filter
             };
-        }
+        },
     },
 
     num_members: {
         title: "<%= t('schools.index.members') %>",
         type: ST.ColumnType.NUMERIC,
+        synthesizer: (context, dn, entry) => {
+            return { value: context.member_counts[dn] ?? 0 };
+        },
     },
 
     num_groups: {
         title: "<%= t('schools.index.groups') %>",
         type: ST.ColumnType.NUMERIC,
+        synthesizer: (context, dn, entry) => {
+            return { value: context.group_counts[dn] ?? 0 }
+        },
     },
 
     num_devices: {
         title: "<%= t('schools.index.devices') %>",
         type: ST.ColumnType.NUMERIC,
+        synthesizer: (context, dn, entry) => {
+            return { value: context.device_counts[dn] ?? 0 }
+        },
     },
 
     conf: {
         title: "<%= t('columns.puavoconf') %>",
-        flags: ST.ColumnFlag.ARRAY,
-        alias: ["puavoconf", "puavo_conf"],
-        export_name: "puavoconf",
+        attribute: "puavoConf",
+        transformer: (context, dn, entry) => {
+            const conf = Object.entries(JSON.parse(entry.puavoConf));
+
+            return {
+                display: `<ul class="margin-0 padding-left-20px">` + conf.map(e => `<li>${escapeHTML(e[0])} = <code>${escapeHTML(e[1])}</code></li>`).join("") + `</ul>`,
+                filter: conf.join(" "),
+                sort: conf.join(" "),
+                export: conf,
+            };
+        },
+        alias: ["puavo_conf", "puavoconf"]
     },
 
     desktop_image: {
         title: "<%= t('activeldap.attributes.school.puavoDeviceImage') %>",
-        transform: e => {
-            if (e.desktop_image === null)
-                return undefined;
-
-            let display = "",
-                value = e.desktop_image.file,
-                filter = "";
-
-            if (e.desktop_image.release !== null) {
-                // Display the release name nicely
-                display = `${escapeHTML(value)} <span class="releaseName">(${e.desktop_image.release})</span>`;
-                filter = `${value} (${e.desktop_image.release})`;
-            } else {
-                display = escapeHTML(value);
-                filter = value;
-            }
-
-            return {
-                display: display,
-                sort: value,
-                filter: filter,
-                export: filter,
-            };
-        }
+        attribute: "puavoDeviceImage",
+        transformer: (context, dn, entry) => formatRelease(context, entry.puavoDeviceImage[0]),
     },
 
     image_series: {
         title: "<%= t('activeldap.attributes.school.puavoImageSeriesSourceURL') %>",
+        attribute: "puavoImageSeriesSourceURL",
         flags: ST.ColumnFlag.ARRAY,
     },
 
     allow_guest: {
         title: "<%= t('activeldap.attributes.school.puavoAllowGuest') %>",
+        attribute: "puavoAllowGuest",
         type: ST.ColumnType.BOOL,
     },
 
     personal_device: {
         title: "<%= t('activeldap.attributes.school.puavoPersonalDevice') %>",
+        attribute: "puavoPersonalDevice",
         type: ST.ColumnType.BOOL,
     },
 
     auto_updates: {
         title: "<%= t('activeldap.attributes.school.puavoAutomaticImageUpdates') %>",
+        attribute: "puavoAutomaticImageUpdates",
         type: ST.ColumnType.BOOL,
     },
 
     autopower_mode: {
         title: "<%= t('activeldap.attributes.school.puavoDeviceAutoPowerOffMode') %>",
+        attribute: "puavoDeviceAutoPowerOffMode",
     },
 
     autopower_on: {
         title: "<%= t('activeldap.attributes.school.puavoDeviceOnHour') %>",
+        attribute: "puavoDeviceOnHour",
         type: ST.ColumnType.NUMERIC,
     },
 
     autopower_off: {
         title: "<%= t('activeldap.attributes.school.puavoDeviceOffHour') %>",
+        attribute: "puavoDeviceOffHour",
         type: ST.ColumnType.NUMERIC,
     },
 
     description: {
         title: "<%= t('columns.description') %>",
+        attribute: "description"
     },
 
     notes: {
         title: "<%= t('columns.notes') %>",
+        attribute: "puavoNotes",
         flags: ST.ColumnFlag.ARRAY,
+        transformer: (context, dn, entry) => ST.outputAsStandardArray(entry.puavoNotes[0].replaceAll("\r", "").split("\n"), false),
     },
 
     locale: {
         title: "<%= t('columns.locale') %>",
+        attribute: "puavoLocale",
         flags: ST.ColumnFlag.F_NULLABLE,
     },
 
     timezone: {
         title: "<%= t('columns.schools.timezone') %>",
+        attribute: "puavoTimezone",
         flags: ST.ColumnFlag.F_NULLABLE,
     },
 };
@@ -714,27 +783,18 @@ const MASS_OPERATIONS = [
 const DEFAULT_COLUMNS = ["name", "prefix", "school_code", "school_oid", "eid", "integrations", "num_members", "num_groups", "num_devices", "boot_servers"];
 const DEFAULT_SORTING = { column: "name", dir: ST.SortOrder.ASCENDING };
 
-const RAW_DATA = <%= raw JSON.pretty_generate(@data) %>;
-
-function* synthesizeData(raw)
+function preparse(raw)
 {
-    for (const [_, s] of Object.entries(raw.schools)) {
-        let s2 = {...s};
-
-        s2._puavo_id = s.id;
-
-        // The supertable code always wants a "school_id" for everything, in our case
-        // it's the same as the puavoId.
-        s2._school_id = s.id;
-
-        // Unpack bootserver links
-        s2.boot_servers = [];
-
-        for (const hostname of s.boot_servers)
-            s2.boot_servers.push([hostname, raw.bootservers[hostname]]);
-
-        yield s2;
-    }
+    return {
+        entries: raw.schools,
+        boot_servers: raw.boot_servers,
+        member_counts: raw.member_counts,
+        group_counts: raw.group_counts,
+        device_counts: raw.device_counts,
+        ers: raw.ers,
+        integrations: raw.integrations,
+        releases: raw.releases
+    };
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -762,9 +822,8 @@ document.addEventListener("DOMContentLoaded", () => {
 <% end %>
             defaultColumns: DEFAULT_COLUMNS,
             defaultSorting: DEFAULT_SORTING,
-            staticData: RAW_DATA,
-            preFilterFunction: synthesizeData,
-            datamode: "custom",
+            dynamicData: "/schools_list",
+            preparseFunction: preparse,
         },
 <% if @is_owner %>
         new Worker("<%= javascript_path 'supertable3_worker' %>")

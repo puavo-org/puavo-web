@@ -4,6 +4,8 @@ Rails.application.routes.draw do
 
   match '/menu' => 'menu#index', :via => :get
 
+  get '/schools_list' => 'schools#schools_list', via: :get
+
   get "/quick_search" => "quick_search#index" #, :as => :search_index
   get '/extended_search' => 'extended_search#index'
   post '/extended_search' => 'extended_search#do_search', via: [:options]

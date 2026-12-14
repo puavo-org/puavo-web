@@ -4,21 +4,10 @@
   <tr class="thead">
     <th><%= t('activeldap.attributes.school.displayName') %></th>
     <th><%= t('activeldap.attributes.school.puavoNamePrefix') %></th>
-
     <th><%= t('activeldap.attributes.school.bootservers') %></th>
-
-    <% if @have_school_codes %>
     <th><%= t('activeldap.attributes.school.puavoSchoolCode') %></th>
-    <% end %>
-
-    <% if @have_external_ids %>
     <th><%= t('activeldap.attributes.school.puavoExternalId') %></th>
-    <% end %>
-
     <th><%= t('schools.index.members') %></th>
-
-    <th><%= t('schools.index.devices') %></th>
-
     <th><%= t('.actions') %></th>
   </tr>
 
@@ -49,21 +38,15 @@
       <% end %>
     </td>
 
-    <% if @have_school_codes %>
     <td data-title="<%= t('activeldap.attributes.school.puavoSchoolCode')%>">
       <%= school.puavoSchoolCode %>
     </td>
-    <% end %>
 
-    <% if @have_external_ids %>
     <td data-title="<%= t('activeldap.attributes.school.puavoExternalId')%>">
       <%= school.puavoExternalId %>
     </td>
-    <% end %>
 
     <td><%= Array(school.memberUid || []).count %></td>
-
-    <td><%= @device_counts.fetch(school.dn.to_s, 0) %></td>
 
     <td data-title="<%= t('actions')%>" class="table-actions">
       <%= link_to edit_school_path(school), class: "btn" do %>

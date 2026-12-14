@@ -7,115 +7,19 @@ class SchoolsController < ApplicationController
   # GET /schools
   # GET /schools.xml
   def index
-    if request.format == 'application/json'
-      @schools = School.all.sort
+    if test_environment? || ['application/json', 'application/xml'].include?(request.format)
+      old_legacy_schools_index
     else
-      @schools = School.all_with_permissions current_user
+      new_cool_schools_index
     end
+  end
 
-    @data = {
-      bootservers: {},
-      schools: [],
-    }
-
-    @is_owner = is_owner?
-
-    if @is_owner || @schools.count > 1
-      # Count groups and devices by school
-      @group_counts = {}
-      @device_counts = {}
-      ers = {}
-
-      @schools.collect(&:dn).map.each do |dn|
-        @group_counts[dn.to_s] = 0
-        @device_counts[dn.to_s] = 0
-      end
-
-      Group.search(filter: '(objectClass=puavoEduGroup)', attributes: ['puavoSchool']).each do |g|
-        dn = g[1]['puavoSchool'][0]
-        @group_counts[dn] += 1 if @group_counts.include?(dn)
-      end
-
-      Device.search(filter: '(objectClass=device)', attributes: ['puavoSchool', 'puavoId', 'puavoHostname', 'puavoDisplayName', 'puavoConf']).each do |d|
-        next unless d[1].include?('puavoSchool')
-        dn = d[1]['puavoSchool'][0]
-        @device_counts[dn] += 1 if @device_counts.include?(dn)
-
-        if d[1].include?('puavoConf')
-          begin
-            conf = JSON.parse(d[1]['puavoConf'][0])
-
-            if conf.fetch('puavo.profile.ers', nil) == 'true'
-              school_id = dn.match(/^puavoId=([^,]+)/).to_a[1]
-              ers[dn] ||= []
-
-              if d[1].include?('puavoDisplayName')
-                name = d[1]['puavoDisplayName'][0]
-              else
-                name = d[1]['puavoHostname'][0]
-              end
-
-              ers[dn] << {
-                hostname: name,
-                link: "/devices/#{school_id}/devices/#{d[1]['puavoId'][0]}"
-              }
-            end
-          rescue StandardError
-          end
-        end
-      end
-
-      @have_external_ids = @schools.any? { |s| s.puavoExternalId }
-      @have_school_codes = @schools.any? { |s| s.puavoSchoolCode }
-
-      releases = get_releases()
-
-      @schools.each do |s|
-        bs_names = []
-
-        s.boot_servers.each do |bs|
-          bs_names << bs.puavoHostname
-
-          unless @data[:bootservers].include?(bs.puavoHostname)
-            @data[:bootservers][bs.puavoHostname] = server_path(bs)
-          end
-        end
-
-        extra = School.find(s.id, attributes: %w[createTimestamp modifyTimestamp])
-
-        @data[:schools] << {
-          id: s.id.to_i,
-          name: s.displayName,
-          prefix: s.cn,
-          eid: s.puavoExternalId,
-          school_code: s.puavoSchoolCode,
-          school_oid: s.puavoSchoolOID,
-          num_members: Array(s.memberUid || []).count,
-          num_groups: @group_counts[s.dn.to_s],
-          num_devices: @device_counts[s.dn.to_s],
-          boot_servers: bs_names,
-          ers: ers.fetch(s.dn.to_s, []),
-          tags: Array(s.puavoTag),
-          locale: s.puavoLocale,
-          timezone: s.puavoTimezone,
-          conf: s.puavoConf.nil? ? [] : JSON.parse(s.puavoConf).collect { |k, v| "#{ERB::Util.html_escape(k)} = #{ERB::Util.html_escape(v)}" },
-          integrations: get_school_integrations_by_type(@organisation_name, s.id),
-          desktop_image: Puavo::Helpers::get_release_name(s.puavoDeviceImage, releases),
-          image_series: Array(s.puavoImageSeriesSourceURL || []),
-          allow_guest: s.puavoAllowGuest == true,
-          personal_device: s.puavoPersonalDevice == true,
-          auto_updates: s.puavoAutomaticImageUpdates == true,
-          autopower_mode: s.puavoDeviceAutoPowerOffMode,
-          autopower_on: s.puavoDeviceOnHour,
-          autopower_off: s.puavoDeviceOffHour,
-          description: s.description,
-          notes: s.puavoNotes ? s.puavoNotes.gsub("\r", '').split("\n") : nil,
-          link: school_path(s),
-        }
-      end
-    end
+  def old_legacy_schools_index
+    @schools = School.all_with_permissions current_user
 
     respond_to do |format|
+      # If the (non-owner) user can administrate only one school, go directly to the school's dashboard
+      # (there's nothing on the schools index page for them)
       if @schools.count < 2 && !current_user.organisation_owner?
         format.html { redirect_to(school_path(@schools.first)) }
         format.json { render json: @schools }
@@ -124,6 +28,159 @@ class SchoolsController < ApplicationController
         format.json { render json: @schools }
       end
     end
+  end
+
+  def new_cool_schools_index
+    @is_owner = is_owner?
+
+    # To which schools does this user have access to? We only need the school PuavoIDs.
+    # TODO: The IDs could be extracted from the DNs. But that needs string parsing or regexps.
+    school_ids = School.search_as_utf8(
+      filter: @is_owner ? '' : "(puavoSchoolAdmin=#{current_user.dn.to_s})",
+      attributes: ['puavoId']
+    ).collect { |_, s| s['puavoId'][0] }
+
+    respond_to do |format|
+      # If the (non-owner) user can administrate only one school, go directly to the school's dashboard
+      # (there's nothing on the schools index page for them)
+      if school_ids.count < 2 && !@is_owner
+        format.html { redirect_to("/users/schools/#{school_ids[0]}") }
+      else
+        format.html # index.html.erb
+      end
+    end
+  end
+
+  def schools_list
+    @is_owner = is_owner?
+
+    # The "member" attribute is included so that we'll know how many members each school has.
+    # The attribute is not sent to the client.
+    raw_schools = School.search_as_utf8(
+      filter: @is_owner ? '' : "(puavoSchoolAdmin=#{current_user.dn.to_s})",
+      attributes: %w[
+        cn
+        createTimestamp
+        description
+        displayName
+        facsimileTelephoneNumber
+        l
+        member
+        modifyTimestamp
+        postalAddress
+        postalCode
+        postOfficeBox
+        puavoAllowGuest
+        puavoAutomaticImageUpdates
+        puavoConf
+        puavoDeviceAutoPowerOffMode
+        puavoDeviceImage
+        puavoDeviceOffHour
+        puavoDeviceOnHour
+        puavoExternalId
+        puavoId
+        puavoImageSeriesSourceURL
+        puavoLocale
+        puavoNamePrefix
+        puavoNotes
+        puavoPersonalDevice
+        puavoSchoolCode
+        puavoSchoolHomePageURL
+        puavoSchoolOID
+        puavoTag
+        puavoTimezone
+        st
+        street
+        telephoneNumber
+      ]
+    )
+
+    # List boot servers
+    boot_servers = {}
+
+    Server.search_as_utf8(
+      filter: '(puavoSchool=*)',
+      attributes: %w[puavoId puavoHostname puavoSchool]
+    ).each do |_, bs|
+      bs['puavoSchool'].each do |dn|
+        boot_servers[dn] ||= []
+        boot_servers[dn] << {
+          name: bs['puavoHostname'][0],
+          id: bs['puavoId'][0].to_i
+        }
+      end
+    end
+
+    # Count members, groups and devices by school
+    member_counts = {}
+
+    raw_schools.each do |dn, school|
+      if school.include?('member')
+        member_counts[dn] = school['member'].count
+        school.delete('member')
+      end
+    end
+
+    group_counts = Group.search(
+      filter: '(objectClass=puavoEduGroup)',
+      attributes: ['puavoSchool']
+    ).collect { |_, group| group['puavoSchool'][0] }.tally
+
+    # The device counter also makes a list of ERS servers in each school
+    device_counts = {}
+    ers = {}
+
+    Device.search(
+      filter: '(objectClass=device)',
+      attributes: ['puavoSchool', 'puavoId', 'puavoHostname', 'puavoDisplayName', 'puavoConf']
+    ).each do |dn, device|
+      next unless device.include?('puavoSchool')
+
+      school_dn = device['puavoSchool'][0]
+      school_id = school_dn.match(/^puavoId=([^,]+)/).to_a[1]
+
+      device_counts[school_dn] ||= 0
+      device_counts[school_dn] += 1
+
+      # Is this device an ERS server?
+      if device.include?('puavoConf')
+        begin
+          conf = JSON.parse(device['puavoConf'][0])
+
+          if conf.fetch('puavo.profile.ers', nil) == 'true'
+            ers[school_dn] ||= []
+
+            name = device.include?('puavoDisplayName') ?
+              device['puavoDisplayName'][0] :
+              device['puavoHostname'][0]
+
+            ers[school_dn] << {
+              name: name,
+              link: "/devices/#{school_id}/devices/#{device['puavoId'][0]}"
+            }
+          end
+        rescue StandardError
+        end
+      end
+    end
+
+    # Integrations
+    integrations = {}
+
+    raw_schools.each do |dn, school|
+      integrations[dn] = get_school_integrations_by_type(@organisation_name, school['puavoId'][0].to_i)
+    end
+
+    render json: {
+      schools: raw_schools,
+      boot_servers: boot_servers,
+      member_counts: member_counts,
+      group_counts: group_counts,
+      device_counts: device_counts,
+      ers: ers,
+      integrations: integrations,
+      releases: get_releases()
+    }
   end
 
   # GET /schools/1
