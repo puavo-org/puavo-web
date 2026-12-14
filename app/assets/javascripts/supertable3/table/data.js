@@ -9,6 +9,8 @@ import { evaluateFilter } from "../filters/interpreter/evaluator.js";
 
 import { ST_TIMESTAMP_FORMATTER, ST_DATE_FORMATTER } from "./main.js";
 
+import * as UI from "./ui.js";
+
 // -------------------------------------------------------------------------------------------------
 // GENERIC HELPERS
 
@@ -301,7 +303,7 @@ function transformLDAP(context, columns)
 // Transform the received data. This needs to be done only once after new data has been received.
 export function transformRawData(table, incomingJSON)
 {
-    table.resetError();
+    UI.resetError(table);
 
     const t0 = performance.now();
 

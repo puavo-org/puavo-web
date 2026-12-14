@@ -5,6 +5,7 @@ import { ColumnFlag, SortOrder } from "./constants.js";
 import { saveSettings } from "./settings.js";
 import { getTableById } from "./main.js";
 import { clearRowSelections } from "./data.js";
+import * as Table from "./table.js";
 
 // Internal data. These can be global, because even if you have multiple SuperTables on the same page,
 // only one of them can have header dragging active at any moment.
@@ -278,8 +279,8 @@ function endMouseTracking(table, e)
 
     toggleSorting(table, e.target);
     clearRowSelections(table.data);
-    table.updateTable();
-    table.updateStats();
+    Table.updateTable(table);
+    Table.updateStats(table);
 }
 
 function removeEventHandlers()
@@ -338,7 +339,7 @@ export function onHeaderMouseDown(e, id)
 
     const table = getTableById(id);
 
-    if (table.isBusy())
+    if (Table.isBusy(table))
         return;
 
     document.addEventListener("mouseup", onHeaderMouseUp);

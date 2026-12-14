@@ -4,14 +4,17 @@ import { create, getTemplate } from "../../common/dom.js";
 import { _tr, escapeHTML } from "../../common/utils.js";
 import { getColumnType } from "./utils.js";
 import { ColumnType } from "./constants.js";
+import { getTableById } from "./main.js";
 import * as Mass from "./mass_operations.js";
+import * as Table from "./table.js";
+import * as UI from "./ui.js";
 
 export function setupRowSelections(table, frag)
 {
     const button = frag.querySelector("thead div#top button#rows");
 
     if (table.settings.enableSelection)
-        button.addEventListener("click", e => onOpenMassRowSelectionPopup(table, e.target));
+        button.addEventListener("click", e => onOpenMassRowSelectionPopup(table.id, e.target));
     else button.remove();
 }
 
@@ -22,7 +25,7 @@ export function setPreviousRow(table, newIndex)
     if (table.previousRow == newIndex)
         return;
 
-    const body = table.getTableBody();
+    const body = Table.getBody(table);
 
     // Remove the previous marker, if present
     body.querySelector("tr.previousRow")?.classList.remove("previousRow");
@@ -40,12 +43,12 @@ export function onRowCheckboxClick(table, e)
 {
     e.preventDefault();
 
-    if (table.isBusy())
+    if (Table.isBusy(table))
         return;
 
     const tr = e.target.parentNode,
           currentRow = parseInt(tr.dataset.index, 10),
-          tableRows = table.getTableRows();
+          tableRows = Table.getRows(table);
 
     const selectedItems = table.data.selectedItems;
 
@@ -89,7 +92,7 @@ export function onRowCheckboxClick(table, e)
     // Mark the last selected row so the user knows where the next range will start from
     setPreviousRow(table, currentRow);
 
-    table.updateStats();
+    Table.updateStats(table);
     Mass.updateButtons(table);
 }
 
@@ -145,7 +148,7 @@ function updateItemIDSets(table, operation)
     }
 
     // Clear all row states
-    for (const row of table.getTableRows())
+    for (const row of Table.getRows(table))
         row.classList.remove("success", "fail");
 }
 
@@ -155,29 +158,33 @@ function updateTableCheckboxes(table)
 {
     const data = table.data;
 
-    for (const row of table.getTableRows())
+    for (const row of Table.getRows(table))
         row.childNodes[0].childNodes[0].checked =
             data.selectedItems.has(parseInt(row.dataset.puavoid, 10));
 }
 
 // Mass select or deselect all table rows
-function selectAllRows(table, operation)
+function selectAllRows(id, operation)
 {
-    if (table.isBusy())
+    const table = getTableById(id);
+
+    if (Table.isBusy(table))
         return;
 
     updateItemIDSets(table, operation);
     updateTableCheckboxes(table);
 
     setPreviousRow(table, -1);
-    table.updateStats();
+    Table.updateStats(table);
     Mass.updateButtons(table);
 }
 
 // Selects (or deselects) specific rows that match one or more search terms
-function selectSpecificRows(table, state)
+function selectSpecificRows(id, state)
 {
-    if (table.isBusy())
+    const table = getTableById(id);
+
+    if (Table.isBusy(table))
         return;
 
     const container = modalPopup.getContents().querySelector("fieldset#massSelects"),
@@ -248,7 +255,7 @@ function selectSpecificRows(table, state)
         });
 
     setPreviousRow(table, -1);
-    table.updateStats();
+    Table.updateStats(table);
     Mass.updateButtons(table);
 }
 
@@ -257,12 +264,13 @@ let previousEntries = null,
     previousType = null,
     previousStats = null;
 
-export function onOpenMassRowSelectionPopup(table, button)
+export function onOpenMassRowSelectionPopup(id, button)
 {
-    const template = getTemplate("rowSelection");
+    const table = getTableById(id),
+          template = getTemplate("rowSelection");
 
     for (const b of ["all", "none", "invert", "successfull"])
-        template.querySelector(`button#${b}`).addEventListener("click", () => selectAllRows(table, b));
+        template.querySelector(`button#${b}`).addEventListener("click", () => selectAllRows(table.id, b));
 
     if (table.user.massSelects.length > 0) {
         // Enable mass row selections. List available types in the selector, and restore previous contents;
@@ -292,8 +300,8 @@ export function onOpenMassRowSelectionPopup(table, button)
             e.target.innerText = e.clipboardData.getData("text/plain");
         });
 
-        template.querySelector("button#massRowSelect").addEventListener("click", () => selectSpecificRows(table, true));
-        template.querySelector("button#massRowDeselect").addEventListener("click", () => selectSpecificRows(table, false));
+        template.querySelector("button#massRowSelect").addEventListener("click", () => selectSpecificRows(table.id, true));
+        template.querySelector("button#massRowDeselect").addEventListener("click", () => selectSpecificRows(table.id, false));
     } else {
         // No row mass selections available. Manually fix the layout.
         template.querySelector("fieldset#massSelects").remove();

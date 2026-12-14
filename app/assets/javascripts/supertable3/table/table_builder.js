@@ -5,6 +5,59 @@ import { create } from "../../common/dom.js";
 import { ColumnFlag, ColumnType, SortOrder } from "./constants.js";
 import { getColumnType } from "./utils.js";
 import { onHeaderMouseDown } from "./headers.js";
+import { getTableById } from "./main.js";
+import { onRowCheckboxClick } from "./row_selection.js";
+import { isNullOrUndefined } from "./utils.js";
+import * as Table from "./table.js";
+import * as UI from "./ui.js";
+
+function onTableBodyMouseDown(e, id)
+{
+    const table = getTableById(id);
+
+    if (Table.isBusy(table))
+        return;
+
+    if (table.data.current.length == 0)
+        return;
+
+    if (e.button != 0 ||
+            !table.settings.enableSelection ||
+            e.target.tagName != "TD" ||
+            !e.target.firstChild ||
+            e.target.firstChild.tagName != "INPUT")
+        return;
+
+    // Clicked a row checkbox, forward the event
+    onRowCheckboxClick(table, e);
+}
+
+function onTableBodyMouseUp(e, id)
+{
+    const table = getTableById(id);
+
+    if (Table.isBusy(table))
+        return;
+
+    if (table.data.current.length == 0)
+        return;
+
+    if (e.button != 1 ||
+            !table.user.open ||
+            e.target.tagName == "A" ||
+            e.target.classList.contains("checkbox"))
+        return;
+
+    // Full row open. Call the user-supplied callback function to format the URL and open it.
+    e.preventDefault();
+
+    const url = table.user.open(table.data.transformed[table.data.current[e.target.closest("tr").dataset.index]]);
+
+    if (isNullOrUndefined(url))
+        return;
+
+    return window.open(url, "_blank");
+}
 
 function buildHeaders(table, currentColumn, haveActions)
 {
@@ -194,10 +247,10 @@ function buildBody(table, numColumns, currentColumn, haveActions)
     // Setup table rows event handling
     const tbody = bodyFragment.querySelector("tbody");
 
-    tbody.addEventListener("mousedown", e => table.onTableBodyMouseDown(e));
+    tbody.addEventListener("mousedown", e => onTableBodyMouseDown(e, table.id));
 
     if (table.user.open)
-        tbody.addEventListener("mouseup", e => table.onTableBodyMouseUp(e));
+        tbody.addEventListener("mouseup", e => onTableBodyMouseUp(e, table.id));
 
     return bodyFragment;
 }
@@ -237,7 +290,7 @@ export function buildTable(table, updateMask=["headers", "rows"])
         table.container.querySelector("table.stTable thead tr#headers").replaceWith(headersFragment);
 
     if (updateMask.includes("rows"))
-        table.getTableBody().replaceWith(bodyFragment);
+        Table.getBody(table).replaceWith(bodyFragment);
 
     const t2 = performance.now();
 

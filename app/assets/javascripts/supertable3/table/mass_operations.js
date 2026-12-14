@@ -68,6 +68,8 @@ import * as Pagination from "./pagination.js";
 import { saveSettings } from "./settings.js";
 import { onOpenMassRowSelectionPopup } from "./row_selection.js";
 import { getTableById } from "./main.js";
+import * as Table from "./table.js";
+import * as UI from "./ui.js";
 
 export function setupMassTools(table, frag)
 {
@@ -82,8 +84,8 @@ export function setupMassTools(table, frag)
 
     showButton.addEventListener("click", e => {
         table.container.querySelector("tr#controls div#massContainer").classList.toggle("hidden", !e.target.checked);
-        table.toggleArrow(e.target);
-        saveSettings(table);
+        UI.toggleArrow(e.target);
+        saveSettings(getTableById(table.id));
     });
 
     const mass = frag.querySelector("thead div#massContainer");
@@ -95,12 +97,12 @@ export function setupMassTools(table, frag)
     for (const m of table.user.massOperations)
         selector.appendChild(create("option", { label: m.title, inputValue: m.id }));
 
-    mass.querySelector("div.massControls > select").addEventListener("change", e => changeOperation(table, e.target));
+    mass.querySelector("div.massControls > select").addEventListener("change", e => changeOperation(table.id, e.target));
 
     const ui = frag.querySelector("thead div#massContainer div.massControls");
 
-    ui.querySelector("button#start").addEventListener("click", () => start(table));
-    ui.querySelector("button#stop").addEventListener("click", () => requestStop(table));
+    ui.querySelector("button#start").addEventListener("click", () => start(table.id));
+    ui.querySelector("button#stop").addEventListener("click", () => requestStop(table.id));
 
     // Expand the tool pane immediately
     if (table.settings.show.includes("mass")) {
@@ -108,7 +110,7 @@ export function setupMassTools(table, frag)
         frag.querySelector("tr#controls div#massContainer").classList.remove("hidden");
     }
 
-    table.toggleArrow(showButton);
+    UI.toggleArrow(showButton);
 }
 
 export function updateButtons(table)
@@ -124,9 +126,10 @@ export function updateButtons(table)
 }
 
 // Called when the selected mass operation changes
-export function changeOperation(table, e)
+function changeOperation(id, e)
 {
-    const fieldset = table.container.querySelector("table.stTable thead div#massContainer fieldset#settings"),
+    const table = getTableById(id),
+          fieldset = table.container.querySelector("table.stTable thead div#massContainer fieldset#settings"),
           container = fieldset.querySelector("div#ui");
 
     const index = e.selectedIndex - 1;
@@ -148,12 +151,14 @@ export function changeOperation(table, e)
     ui.querySelector("span.counter").classList.add("hidden");
 
     updateButtons(table);
-    table.updateStats();
+    Table.updateStats(table);
 }
 
-export function start(table)
+function start(id)
 {
-    if (table.isBusy())
+    const table = getTableById(id);
+
+    if (Table.isBusy(table))
         return;
 
     if (!table.massOperation.handler.canProceed())
@@ -163,7 +168,7 @@ export function start(table)
         return;
 
     // Reset previous row states of visible rows
-    for (const row of table.getTableRows()) {
+    for (const row of Table.getRows(table)) {
         row.classList.remove("success", "fail", "processing");
         row.title = "";
     }
@@ -197,8 +202,8 @@ export function start(table)
     table.processing = true;
     table.stopRequested = false;
 
-    table.enableUI(false);
-    table.enableTable(false);
+    UI.enableUI(table, false);
+    Table.enableTable(table, false);
     updateButtons(table);
 
     const ui = table.container.querySelector("thead div#massContainer div.massControls"),
@@ -217,20 +222,22 @@ export function start(table)
     processBatch(table, prepareNextBatch(table, numInitialRows));
 }
 
-export function finish(table)
+function finish(table)
 {
     table.massOperation.handler.finish();
     table.processing = false;
-    table.enableUI(true);
-    table.enableTable(true);
+    UI.enableUI(table, true);
+    Table.enableTable(table, true);
     updateButtons(table);
 
     // Leave the progress bar and the counter visible. They're only hidden until
     // the first time a mass operation is executed.
 }
 
-export function requestStop(table)
+function requestStop(id)
 {
+    const table = getTableById(id);
+
     // The operation will stop after the current batch has been processed
     // (no way to cancel the batch that's currently in-flight)
     table.stopRequested = true;
@@ -252,7 +259,7 @@ export function updateProgress(table)
 }
 
 // Prepares the next N rows of the mass operation
-export function prepareNextBatch(table, batchSize)
+function prepareNextBatch(table, batchSize)
 {
     if (table.massOperation.pos >= table.massOperation.rows.length) {
         console.log(`----- All items have been processed -----`);
@@ -262,7 +269,7 @@ export function prepareNextBatch(table, batchSize)
 
     // Prepare the rows using the user-supplied callback function
     const end = Math.min(table.massOperation.rows.length, table.massOperation.pos + batchSize);
-    const tableRows = table.getTableRows();
+    const tableRows = Table.getRows(table);
     let batch = [];
 
     table.massOperation.prevPos = table.massOperation.pos;
@@ -320,7 +327,7 @@ export function prepareNextBatch(table, batchSize)
     return batch;
 }
 
-export function processBatch(table, batch)
+function processBatch(table, batch)
 {
     if (!Array.isArray(batch))
         return;
@@ -347,10 +354,10 @@ export function processBatch(table, batch)
     });
 }
 
-export function updateTableColors(tableId, e)
+function updateTableColors(tableId, e)
 {
-    const table = getTableById(tableId);
-    const tableRows = table.getTableRows();
+    const table = getTableById(tableId),
+          tableRows = Table.getRows(table);
 
     for (const row of e.data.result) {
         if (row.status)
@@ -375,10 +382,10 @@ export function updateTableColors(tableId, e)
     }
 }
 
-export function flagNetworkError(tableId, e)
+function flagNetworkError(tableId, e)
 {
-    const table = getTableById(tableId);
-    const tableRows = table.getTableRows();
+    const table = getTableById(tableId),
+          tableRows = Table.getRows(table);
 
     for (let i = table.massOperation.prevPos; i < table.massOperation.pos; i++) {
         const item = table.massOperation.rows[i];
@@ -403,4 +410,45 @@ export function flagNetworkError(tableId, e)
             tableRow.title = e.data.error;
         }
     }
+}
+
+export function onWorkerMessage(table, e)
+{
+    console.log(`[main] worker sent message:`, e.data.message);
+
+    switch (e.data.message) {
+        case "batch_processed":
+            // Update table row colors
+            updateTableColors(table.id, e);
+            break;
+
+        case "batch_skipped":
+            // There was nothing in this batch to process, the table has been updated, move on
+            break;
+
+        case "server_error":
+        case "network_error":
+            // This batch could not be processed. Flag all rows as failed and move on.
+            flagNetworkError(table.id, e);
+            break;
+
+        default:
+            // This is a fatal error
+            console.error(`The worker thread sent an unknown message: "${e.data.message}"!`);
+            window.alert("Unhandled worker thread message. Operation halted. See the console for details, then contact support.");
+            finish(table);
+            return;
+    }
+
+    updateProgress(table);
+
+    // Stop here?
+    if (table.stopRequested) {
+        console.log(`----- Stopping per user request -----`);
+        finish(table);
+        return;
+    }
+
+    // Proceed to the next batch
+    processBatch(table, prepareNextBatch(table, BATCH_SIZE));
 }

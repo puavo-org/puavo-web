@@ -1,16 +1,10 @@
-import { _tr } from "../../common/utils.js";
-import { create, getTemplate } from "../../common/dom.js";
-import { ColumnFlag, SortOrder, DEFAULT_ROWS_PER_PAGE, BATCH_SIZE } from "./constants.js";
-import { setupColumnEditor } from "./column_editor.js";
-import { FilterEditor } from "../filters/editor/fe_main.js";
-import { setupRowSelections, onRowCheckboxClick } from "./row_selection.js";
+import { SortOrder, DEFAULT_ROWS_PER_PAGE, BATCH_SIZE } from "./constants.js";
 import { loadSettings, saveSettings } from "./settings.js";
-import { buildTable } from "./table_builder.js";
 import { isNullOrUndefined, isObject } from "./utils.js";
 import * as Data from "./data";
-import * as Export from "./export.js";
-import * as Pagination from "./pagination.js";
-import * as Mass from "./mass_operations.js";
+import { onWorkerMessage } from "./mass_operations.js";
+import * as Table from "./table.js";
+import * as UI from "./ui.js";
 
 // These formatters are exported into the public namespace
 export const ST_DATE_FORMATTER = Intl.DateTimeFormat(getTimeFormatterLocale(), {
@@ -56,9 +50,9 @@ function setupWorkerThreadMessageRouting(worker)
 {
     worker.onmessage = e => {
         if (e.data.id in superTableRegistry)
-            return superTableRegistry[e.data.id].onWorkerMessage(e);
+            return onWorkerMessage(superTableRegistry[e.data.id], e);
 
-        console.error(`onmessage(): table ID "${e.data.id}" not registered, don't know where to route the message "${e.data.message}"`);
+        console.error(`setupWorkerThreadMessageRouting(): table ID "${e.data.id}" not registered, don't know where to route the message "${e.data.message}"`);
     };
 }
 
@@ -308,7 +302,7 @@ constructor(container, settings, worker = null)
     // ----------------------------------------------------------------------------------------------
     // Build the user interface
 
-    this.buildUI();
+    UI.build(this);
 
     // ----------------------------------------------------------------------------------------------
     // Setup filtering. Can't do this earlier, because the filter editor object won't
@@ -334,424 +328,8 @@ constructor(container, settings, worker = null)
     // Do the initial data fetch and table update
 
     saveSettings(this);
-    this.fetchDataAndUpdate();
-}
 
-// --------------------------------------------------------------------------------------------------
-// --------------------------------------------------------------------------------------------------
-// USER INTERFACE
-
-buildUI()
-{
-    // Can't assume the container DIV already has the required styles
-    this.container.classList.add("superTable", "flex-rows", "gap-10px");
-
-    this.container.appendChild(create("div", { cls: ["stError", "hidden"]}));
-
-    const frag = getTemplate("tableControls");
-
-    // Setup event handling for the elements that are visible
-    Export.setup(this, frag);
-    setupColumnEditor(this, frag);
-
-    // Setup filtering
-    if (this.settings.enableFiltering) {
-        const enabled  = frag.querySelector(`thead section#filteringControls input#enabled`);
-
-        enabled.checked = this.filters.enabled;
-        enabled.addEventListener("click", (e) => this.toggleFiltersEnabled(e));
-
-        const reverse  = frag.querySelector(`thead section#filteringControls input#reverse`);
-
-        reverse.checked = this.filters.reverse;
-        reverse.addEventListener("click", (e) => this.toggleFiltersReverse(e));
-
-        const show = frag.querySelector("thead section input#editor");
-
-        frag.querySelector("thead div#top input#editor").addEventListener("click", e => {
-            this.filterEditor.setVisibility(e.target.checked);
-            this.toggleArrow(e.target);
-            saveSettings(this);
-        });
-
-        // Construct the filter editor
-        this.filterEditor = new FilterEditor(this,
-                                             frag.querySelector("thead div#filteringContainer"),
-                                             frag.querySelector("thead div#filteringPreview"),
-                                             this.columns.definitions,
-                                             this.filters.presets,
-                                             this.filters.defaults,
-                                             this.filters.advanced);
-
-        // Expand the tool pane immediately
-        if (this.settings.show.includes("filters")) {
-            show.checked = true;
-            this.filterEditor.setVisibility(true);
-        }
-
-        this.toggleArrow(show);
-    } else {
-        // Remove all filtering stuff from the view
-        frag.querySelector("thead section#filteringControls").remove();
-        frag.querySelector("div#filteringPreview").remove();
-    }
-
-    setupRowSelections(this, frag);
-    Mass.setupMassTools(this, frag);
-
-    // Setup pagination
-    if (this.settings.enablePagination)
-        Pagination.initialize(this, frag);
-    else frag.querySelector("section#paging")?.remove();
-
-    // If the tools section is completely empty, remove it
-    if (!this.settings.enableExport && !this.settings.enableColumnEditing && !this.settings.enableSelection)
-        frag.querySelector("thead section#tools").remove();
-
-    // Insert the empty table template on the page
-    this.container.appendChild(frag);
-
-    if (this.settings.dynamicData) {
-        // Display the load animation. This gets overwritten with actual data once
-        // the table is loaded. Assume the table has less than 1000 columns.
-        this.getTableBody().innerHTML = `<tr><td colspan="999"><img src="/images/spinner.svg" class="spinner"></td></tr>`;
-    }
-}
-
-// Returns true if the table is "busy", ie. it's updating itself, or a mass operation is underway.
-// The table data or rows must not be modified while it's busy.
-isBusy()
-{
-    return this.updating || this.processing;
-}
-
-getTableBody()
-{
-    return this.container.querySelector("table.stTable tbody#data");
-}
-
-// Sets and shows the error message
-setError(html)
-{
-    const e = this.container.querySelector("div.stError");
-
-    e.innerHTML = `${html}. ${_tr('see_console_for_details')}`;
-    e.classList.remove("hidden");
-}
-
-resetError()
-{
-    const e = this.container.querySelector("div.stError");
-
-    e.innerText = "";
-    e.classList.add("hidden");
-}
-
-// Updates the "status bar" numbers (total rows, selected rows, etc.) and
-// some selection-dependent button states
-updateStats()
-{
-    const totalRows = this.data.transformed.length,
-          visibleRows = this.data.current.length;
-
-    let parts = [];
-
-    parts.push(_tr("status.visible_rows", { visible: visibleRows, total: totalRows }));
-
-    if (this.settings.enableFiltering)
-        parts.push(_tr("status.filtered_rows", { count: totalRows - visibleRows }));
-
-    if (this.settings.enableSelection)
-        parts.push(_tr("status.selected_rows", { count: this.data.selectedItems.size }));
-
-    this.container.querySelector("table.stTable thead tr#controls section#stats").innerText = parts.join(", ");
-}
-
-// Rotates the pane open/close toggle arrow
-toggleArrow(element)
-{
-    if (!element) {
-        console.warning("toggleArrow(): element is NULL");
-        return;
-    }
-
-    const label = element.parentNode;
-
-    if (!label || label.tagName != "LABEL") {
-        console.warning("toggleArrow(): the element's parent is not a label node");
-        return;
-    }
-
-    // ewww
-    label.nextSibling.nextSibling.innerText = element.checked ? "▼" : "▶";
-}
-
-// Enable/disable UI elements. Called during updates, mass operations, etc. to
-// prevent the user from initiating multiple overlapping/interfering actions.
-enableUI(isEnabled)
-{
-    if (this.settings.enableExport)
-        this.container.querySelector(`button#export`).disabled = !isEnabled;
-
-    if (this.settings.enableColumnEditing)
-        this.container.querySelector(`button#columns`).disabled = !isEnabled;
-
-    if (this.settings.enablePagination)
-        Pagination.enableControls(this, isEnabled);
-
-    if (this.settings.enableFiltering) {
-        const controls = this.container.querySelector("thead tr#controls section#filteringControls");
-
-        for (const id of ["editor", "enabled", "reverse"])
-            controls.querySelector(`input#${id}`).disabled = !isEnabled;
-
-        this.filterEditor.enableOrDisable(isEnabled);
-    }
-
-    if (this.settings.enableSelection) {
-        this.container.querySelector(`button#rows`).disabled = !isEnabled;
-        this.container.querySelector("thead tr#controls section#massSpan input").disabled = !isEnabled;
-        this.container.querySelector("div.massControls select").disabled = !isEnabled;
-
-        if (isEnabled)
-            Mass.updateButtons(this);
-        else {
-            // Explicitly all disabled
-            for (const id of ["start", "stop"])
-                this.container.querySelector(`thead tr div#massContainer button#${id}`).disabled = true;
-        }
-
-        for (const b of this.container.querySelectorAll("div#massSelects button"))
-            b.disabled = !isEnabled;
-    }
-}
-
-// Enables or disables the table itself, ie. makes everything in it not clickable. This is done
-// when a mass operation starts, to prevent the user from modifying the table in any way, or
-// clicking any buttons in it. You don't want to disturb the table during mass operations...
-enableTable(isEnabled)
-{
-    const headers = this.container.querySelector("table.stTable thead tr#headers"),
-          body = this.getTableBody();
-
-    // TODO: This is a hack. All links need to be disabled and this is the only quick way I know that works.
-    headers.classList.toggle("user-select-none", !isEnabled);
-    body.classList.toggle("user-select-none", !isEnabled);
-    headers.classList.toggle("pointer-events-none", !isEnabled);
-    body.classList.toggle("pointer-events-none", !isEnabled);
-}
-
-// --------------------------------------------------------------------------------------------------
-// --------------------------------------------------------------------------------------------------
-// DATA PROCESSING AND TABLE BUILDING
-
-// Retrieves the actual table rows
-getTableRows()
-{
-    return this.getTableBody().querySelectorAll("tr");
-}
-
-beginTableUpdate()
-{
-    Data.clearRowSelections(this.data);
-    this.updating = true;
-    this.enableUI(false);
-    this.enableTable(false);
-}
-
-endTableUpdate()
-{
-    this.updating = false;
-    this.enableUI(true);
-    this.enableTable(true);
-    this.updateStats();
-}
-
-// Retrieve data from the server and process it
-fetchDataAndUpdate()
-{
-    this.beginTableUpdate();
-
-    const startTime = performance.now();
-
-    // Static or dynamic data?
-    if (this.settings.staticData) {
-        console.log("fetchDataAndUpdate(): static data only");
-
-        Data.transformRawData(this, this.settings.staticData);
-        this.updateTable();
-        this.endTableUpdate();
-        return;
-    }
-
-    // Do a network request for the data
-    let networkError = null;
-
-    console.log("fetchDataAndUpdate(): sending a network request");
-
-    fetch(this.settings.dynamicData)
-        .then(response => {
-            if (response.status != 200) {
-                networkError = response.status;
-                throw new Error(response);
-            }
-
-            if (!response.ok) {
-                this.setError(_tr('network_error') + response.statusText);
-                throw new Error(response);
-            }
-
-            return response;
-        })
-        .then(response => response.text())      // parse the JSON elsewhere, for better error handling
-        .then(textData => {
-            console.log(`fetchDataAndUpdate(): network request: ${performance.now() - startTime} ms`);
-
-            if (this.parseServerResponse(textData))
-                this.updateTable();
-        }).catch(error => {
-            if (networkError === null)
-                this.setError(error);
-            else this.setError(_tr('network_error') + networkError);
-
-            console.log(error);
-
-            this.endTableUpdate();
-        });
-}
-
-// Takes the plain text returned by the server and, if possible, turns it into JSON
-// and transforms it into usable data. Does not rebuild the table.
-parseServerResponse(textData, startTime)
-{
-    console.log("parseServerResponse(): begin");
-
-    const t0 = performance.now();
-
-    let raw = null;
-
-    // try...catch won't work as expected inside fetch(), so do all JSON parsing and
-    // error handling here (we're not inside fetch() promises anymore)
-    try {
-        raw = JSON.parse(textData);
-    } catch (e) {
-        // The server responded with something that isn't JSON
-        this.enableUI(true);
-        this.setError(e);
-        console.log(e);
-
-        return false;
-    }
-
-    console.log(`parseServerResponse(): JSON parsing took ${performance.now() - t0} ms`);
-
-    Data.transformRawData(this, raw);
-
-    console.log("parseServerResponse(): done");
-
-    return true;
-}
-
-// Takes the currently cached transformed data, filters, sorts and displays it
-updateTable()
-{
-    console.log("updateTable(): table update begins");
-
-    this.enableUI(false);
-    this.updating = true;
-
-    const t0 = performance.now();
-
-    // Filter
-    let filtered = [];
-
-    if (this.settings.enableFiltering && this.filters.enabled && this.filters.program) {
-        filtered = Data.filterRows(this.columns.definitions,
-                                   this.data.transformed,
-                                   this.filters.program,
-                                   this.filters.reverse);
-    } else {
-        // Filtering is not enabled, build an array that contains all rows
-        filtered = Array.from(Array(this.data.transformed.length).keys());
-    }
-
-    const t1 = performance.now();
-
-    // Sort
-    const t2 = performance.now();
-
-    const collator = new Intl.Collator(
-        this.settings.locale,
-        {
-            usage: "sort",
-            sensitivity: "accent",
-            ignorePunctuation: true,
-            numeric: true,                  // I really like this one
-        }
-    );
-
-    this.data.current = Data.sortRows(this.columns.definitions, this.sorting, collator, this.data.transformed, filtered);
-
-    const t3 = performance.now();
-
-    console.log(`Data filtering: ${t1 - t0} ms`);
-    console.log(`Data sorting: ${t3 - t2} ms`);
-
-    if (this.settings.enablePagination) {
-        Pagination.calculatePagination(this.data, this.paging);
-        Pagination.updatePageCounter(this);
-        Pagination.enableControls(this);
-    }
-
-    // Rebuild the table
-    buildTable(this);
-    this.endTableUpdate();
-
-    console.log("updateTable(): table update complete");
-}
-
-onTableBodyMouseDown(e)
-{
-    if (this.isBusy())
-        return;
-
-    if (this.data.current.length == 0)
-        return;
-
-    if (e.button != 0 ||
-            !this.settings.enableSelection ||
-            e.target.tagName != "TD" ||
-            !e.target.firstChild ||
-            e.target.firstChild.tagName != "INPUT")
-        return;
-
-    // Clicked a row checkbox, forward the event
-    onRowCheckboxClick(this, e);
-}
-
-onTableBodyMouseUp(e)
-{
-    if (this.isBusy())
-        return;
-
-    if (this.data.current.length == 0)
-        return;
-
-    if (e.button != 1 ||
-            !this.user.open ||
-            e.target.tagName == "A" ||
-            e.target.classList.contains("checkbox"))
-        return;
-
-    // Full row open. Call the user-supplied callback function to format the URL and open it.
-    e.preventDefault();
-
-    const url = this.user.open(this.data.transformed[this.data.current[e.target.closest("tr").dataset.index]]);
-
-    if (isNullOrUndefined(url))
-        return;
-
-    return window.open(url, "_blank");
+    Table.fetchDataAndUpdate(this);
 }
 
 // --------------------------------------------------------------------------------------------------
@@ -776,7 +354,7 @@ updateFiltering()
 
     if (this.filters.enabled) {
         Data.clearRowSelections(this.data);
-        this.updateTable();
+        Table.updateTable(this);
     }
 }
 
@@ -786,7 +364,7 @@ toggleFiltersEnabled(e)
     saveSettings(this);
 
     Data.clearRowSelections(this.data);
-    this.updateTable();
+    Table.updateTable(this);
 }
 
 toggleFiltersReverse(e)
@@ -796,53 +374,8 @@ toggleFiltersReverse(e)
 
     if (this.filters.enabled) {
         Data.clearRowSelections(this.data);
-        this.updateTable();
+        Table.updateTable(this);
     }
-}
-
-// --------------------------------------------------------------------------------------------------
-// --------------------------------------------------------------------------------------------------
-// MASS OPERATIONS
-
-onWorkerMessage(e)
-{
-    console.log(`[main] worker sent message:`, e.data.message);
-
-    switch (e.data.message) {
-        case "batch_processed":
-            // Update table row colors
-            Mass.updateTableColors(this.id, e);
-            break;
-
-        case "batch_skipped":
-            // There was nothing in this batch to process, the table has been updated, move on
-            break;
-
-        case "server_error":
-        case "network_error":
-            // This batch could not be processed. Flag all rows as failed and move on.
-            Mass.flagNetworkError(this.id, e);
-            break;
-
-        default:
-            // This is a fatal error
-            console.error(`The worker thread sent an unknown message: "${e.data.message}"!`);
-            window.alert("Unhandled worker thread message. Operation halted. See the console for details, then contact support.");
-            Mass.finish(this);
-            return;
-    }
-
-    Mass.updateProgress(this);
-
-    // Stop here?
-    if (this.stopRequested) {
-        console.log(`----- Stopping per user request -----`);
-        Mass.finish(this);
-        return;
-    }
-
-    // Proceed to the next batch
-    Mass.processBatch(this, Mass.prepareNextBatch(this, BATCH_SIZE));
 }
 
 }   // class SuperTable

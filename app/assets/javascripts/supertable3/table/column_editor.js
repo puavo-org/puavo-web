@@ -3,6 +3,7 @@
 import { getTemplate } from "../../common/dom.js";
 import { _tr } from "../../common/utils.js";
 import { saveSettings } from "./settings.js";
+import * as Table from "./table.js";
 
 // Remember the filter string. Restore it automatically when the editor is reopened.
 let currentFilter = "";
@@ -99,7 +100,7 @@ function resetOrder(table)
 
     table.columns.current = nc;
     saveSettings(table);
-    table.updateTable();
+    Table.updateTable(table);
 }
 
 function applyColumns(table, newColumns)
@@ -131,7 +132,7 @@ function applyColumns(table, newColumns)
     }
 
     saveSettings(table);
-    table.updateTable();
+    Table.updateTable(table);
 }
 
 function open(table, e)
