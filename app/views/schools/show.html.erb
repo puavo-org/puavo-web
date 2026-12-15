@@ -31,13 +31,29 @@
   </div>
 
   <div class="multilineItem">
+    <%
+    image = nil
+    source = nil
+
+    if @school.puavoDeviceImage
+      image = @school.puavoDeviceImage
+      source = t('helpers.by_school')
+    else
+      org = LdapOrganisation.current
+
+      if org.puavoDeviceImage
+        image = org.puavoDeviceImage
+        source = t('helpers.by_organisation')
+      end
+    end
+    %>
+
     <div class="title"><%= t('activeldap.attributes.school.puavoDeviceImage') %></div>
     <div class="value">
-      <% img = value_or_default_value_by_parent(@school, "puavoDeviceImage") %>
-      <% if @releases.include?(img.gsub(/<[^>]+>/, "").split(" ")[0]) %>
-        <%= h img %> (<span class="releaseName"><%= @releases[img.gsub(/<[^>]+>/, "").split(" ")[0]] %></span>)
-      <% else %>
-        <%= h img %>
+      <% if image %>
+        <%= h colorize_by_debian_release(image) %>
+        <% if @releases.include?(image) %><span class="releaseName">(<%= @releases[image] %>)</span><% end %>
+        <%= source %>
       <% end %>
     </div>
   </div>
