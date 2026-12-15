@@ -107,7 +107,7 @@
     <tr>
       <th><%= t("activeldap.attributes.ldap_organisation.puavoDeviceImage") %></th>
       <td>
-        <%= @organisation.puavoDeviceImage %>
+        <%= colorize_by_debian_release(@organisation.puavoDeviceImage) %>
         <% if @release %> <span class="releaseName">(<%= @release %>)</span><% end %>
       </td>
     </tr>
