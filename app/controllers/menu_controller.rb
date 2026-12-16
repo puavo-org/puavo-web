@@ -8,6 +8,8 @@ class MenuController < ApplicationController
   def index
     @organisation = Puavo::Organisation.find organisation_key_from_host
 
+    return render(status: 404, layout: false, template: 'errors/unknown_organisation') if @organisation.nil?
+
     # TODO: Figure out why this makes things break in various ways.
     #I18n.locale = @organisation.locale
 
