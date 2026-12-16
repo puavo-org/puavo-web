@@ -48,6 +48,7 @@ gem 'matrix'
 gem 'pg'
 gem 'argon2'
 gem 'hana'
+gem 'syslog'
 
 group :test do
   gem 'shotgun'

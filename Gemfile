@@ -37,7 +37,7 @@ gem 'webrick'               # Rails needs this but it isn't marked as a dependen
 group :test do
   gem 'capybara'
   gem 'colorize'
-  gem 'cucumber'
+  gem 'cucumber', '11.1.1'
   gem 'cucumber-rails', require: false
   gem 'greenletters'
   gem 'rspec'
