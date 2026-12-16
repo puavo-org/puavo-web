@@ -39,8 +39,8 @@ module Puavo
           organisation.organisation_key = key
           organisation
         else
-          logger.info "Can not find configuration key: #{key}"
-          false
+          logger.info "Can't find organisation by key #{key.inspect}"
+          nil
         end
       end
 
@@ -54,8 +54,8 @@ module Puavo
           organisation.organisation_key = @@key_by_host[host]
           organisation
         else
-          logger.info "Can not find organisation by host: #{host}"
-          false
+          logger.info "Can't find organisation by host #{host.inspect}"
+          nil
         end
       end
 
