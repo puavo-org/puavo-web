@@ -342,7 +342,7 @@ filterGroups();
     } %>
 <% end %>
 
-<% if @enable_dob %>
+<% if @can_see_dob && @can_edit_dob %>
 document.querySelector("button#clearDOB")?.addEventListener("click", () => document.querySelector("input#puavoDateOfBirth").value = null);
 <% end %>
 
